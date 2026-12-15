@@ -7,8 +7,12 @@ modId = "celerant_boombox"
 version = "${version}"
 displayName = "Celerant Boombox"
 authors = "singlerr"
+credits = "Inspired by Flashback and built for Celerant VRM avatars"
+displayURL = "https://github.com/westernbear/celerant_boombox"
+issueTrackerURL = "https://github.com/westernbear/celerant_boombox/issues"
+logoFile = "icon.png"
 description = '''
-Record keyframed cinematic camera shots and VRM expression tracks for Celerant avatars, preview them in game, and export PNG sequences or MP4 videos with ffmpeg.
+Record keyframed cinematic camera shots and VRM expression tracks for Celerant avatars, edit them in a Flashback-style in-game timeline editor, preview them live, and export PNG sequences or MP4 videos with ffmpeg.
 '''
 
 [[dependencies.celerant_boombox]]

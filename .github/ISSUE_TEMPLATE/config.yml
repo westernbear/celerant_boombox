@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Feature ideas, showcases and setup help
+    url: https://github.com/westernbear/celerant_boombox/discussions
+    about: Share your shots, ask questions, or discuss ideas in GitHub Discussions.
+  - name: Celerant mod (VRM avatars)
+    url: https://modrinth.com/mod/celerant
+    about: Boombox is an addon for Celerant. Report avatar/VRM issues on the Celerant page.

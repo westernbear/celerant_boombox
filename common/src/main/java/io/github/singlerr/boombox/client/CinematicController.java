@@ -15,7 +15,9 @@ import io.github.singlerr.boombox.cinematic.ProjectStore;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 
 /** Client-side cinematic state: recording, preview playback, and fixed-frame export. */
 public final class CinematicController {
@@ -37,6 +39,14 @@ public final class CinematicController {
     private boolean hudHiddenByUs;
     private CelerantBridge.AvatarInfo savedAvatar;
     private String appliedExpressionKey;
+
+    // Timeline editor preview: scrubs and plays the timeline without touching camera perspective or HUD.
+    private boolean editorPreviewActive;
+    private boolean editorPlaying;
+    private long editorPlayStartNanos;
+    private double editorPlayStartTime;
+    private double editorPausedTime;
+    private CelerantBridge.AvatarInfo editorSavedAvatar;
 
     public CinematicProject project() {
         return project;
@@ -74,6 +84,7 @@ public final class CinematicController {
         }
         recording = false;
         project = new CinematicProject(name);
+        appliedExpressionKey = null;
         return "New project '" + name + "'";
     }
 
@@ -107,6 +118,7 @@ public final class CinematicController {
         }
         try {
             project = ProjectStore.load(gameDir(client), name);
+            appliedExpressionKey = null;
             return "Loaded project '" + name + "' (" + project.cameraKeys().size() + " camera keys, "
                     + project.expressionKeys().size() + " expression keys)";
         } catch (IOException exception) {
@@ -223,6 +235,115 @@ public final class CinematicController {
                 project.duration());
     }
 
+    // ---- timeline editor preview ----
+
+    public boolean isEditorPreviewActive() {
+        return editorPreviewActive;
+    }
+
+    public boolean isEditorPlaying() {
+        return editorPreviewActive && editorPlaying;
+    }
+
+    /** Current editor playhead time in seconds (paused scrub position or running preview). */
+    public double editorTime() {
+        if (!editorPreviewActive) {
+            return 0.0;
+        }
+        if (!editorPlaying) {
+            return editorPausedTime;
+        }
+        double elapsed = Math.max(0.0, (System.nanoTime() - editorPlayStartNanos) / 1_000_000_000.0);
+        return editorPlayStartTime + elapsed;
+    }
+
+    public void beginEditorPreview() {
+        if (editorPreviewActive) {
+            return;
+        }
+        Minecraft client = Minecraft.getInstance();
+        if (playing || exporting) {
+            stopPlayback(client, true);
+        }
+        editorPreviewActive = true;
+        editorPlaying = false;
+        editorPausedTime = 0.0;
+        editorSavedAvatar = CelerantBridge.readAvatar().orElse(null);
+        if (editorSavedAvatar != null && !editorSavedAvatar.enabled()) {
+            CelerantBridge.setAvatarEnabled(true);
+        }
+        appliedExpressionKey = null;
+    }
+
+    /** Pauses editor playback and positions the timeline at {@code time} (seconds). */
+    public void editorScrub(double time) {
+        if (!editorPreviewActive) {
+            return;
+        }
+        editorPlaying = false;
+        editorPausedTime = Math.max(0.0, time);
+    }
+
+    public void editorPlayFrom(double time) {
+        if (!editorPreviewActive) {
+            return;
+        }
+        editorPlaying = true;
+        editorPlayStartTime = Math.max(0.0, time);
+        editorPlayStartNanos = System.nanoTime();
+    }
+
+    public void editorPause() {
+        if (!editorPreviewActive || !editorPlaying) {
+            return;
+        }
+        editorPausedTime = editorTime();
+        editorPlaying = false;
+    }
+
+    public void endEditorPreview(Minecraft client) {
+        if (!editorPreviewActive) {
+            return;
+        }
+        editorPreviewActive = false;
+        editorPlaying = false;
+        editorPausedTime = 0.0;
+        if (editorSavedAvatar != null) {
+            if (editorSavedAvatar.expression() != null && editorSavedAvatar.expressionWeight() > 0.0F) {
+                CelerantBridge.applyExpression(editorSavedAvatar.expression(), editorSavedAvatar.expressionWeight());
+            } else {
+                CelerantBridge.clearExpression();
+            }
+            if (!editorSavedAvatar.enabled()) {
+                CelerantBridge.setAvatarEnabled(false);
+            }
+        } else {
+            CelerantBridge.clearExpression();
+        }
+        editorSavedAvatar = null;
+        appliedExpressionKey = null;
+    }
+
+    /** Captures the player's real camera view, ignoring any editor preview camera override. */
+    public CameraSample liveCameraSample(Minecraft client) {
+        if (client == null || client.player == null) {
+            return null;
+        }
+        LocalPlayer player = client.player;
+        Vec3 eye = player.getEyePosition();
+        float fov = 70.0F;
+        try {
+            Integer value = client.options.fov().get();
+            if (value != null) {
+                fov = value.floatValue();
+            }
+        } catch (RuntimeException ignored) {
+            // keep fallback fov
+        }
+        fov = Math.max(1.0F, Math.min(179.0F, fov));
+        return new CameraSample(eye.x, eye.y, eye.z, player.getYRot(), player.getXRot(), 0.0F, fov);
+    }
+
     // ---- playback / export ----
 
     public String startPlayback() {
@@ -238,6 +359,9 @@ public final class CinematicController {
         }
         if (project.sampleCamera(0.0).isEmpty()) {
             throw new IllegalStateException("Project has no camera keys");
+        }
+        if (editorPreviewActive) {
+            endEditorPreview(client);
         }
         prepareCinematicMode(client);
         playing = true;
@@ -270,6 +394,9 @@ public final class CinematicController {
             created = FrameExporter.create(gameDir(client), project, useFps);
         } catch (IOException exception) {
             throw new IllegalStateException(exception.getMessage());
+        }
+        if (editorPreviewActive) {
+            endEditorPreview(client);
         }
         prepareCinematicMode(client);
         exporter = created;
@@ -376,20 +503,32 @@ public final class CinematicController {
         return Math.max(0.0, (System.nanoTime() - playStartNanos) / 1_000_000_000.0);
     }
 
+    /** Time of the camera/expression timeline currently being displayed, or null when idle. */
+    private Double activeSampleTime() {
+        if (playing || exporting) {
+            return currentTime();
+        }
+        if (editorPreviewActive) {
+            return editorTime();
+        }
+        return null;
+    }
+
     /** Pure read used by the FOV injection. */
     public CameraSample cameraSample() {
-        if (!playing && !exporting) {
+        Double time = activeSampleTime();
+        if (time == null) {
             return null;
         }
-        return project.sampleCamera(currentTime()).orElse(null);
+        return project.sampleCamera(time).orElse(null);
     }
 
     /** Called once per frame before the camera transform is applied; also syncs expressions. */
     public CameraSample cameraSampleAndSync() {
-        if (!playing && !exporting) {
+        Double time = activeSampleTime();
+        if (time == null) {
             return null;
         }
-        double time = currentTime();
         syncExpression(time);
         return project.sampleCamera(time).orElse(null);
     }

@@ -24,6 +24,10 @@ public record ExpressionKeyframe(double time, String name, float weight) {
         return name.isBlank() || weight <= 0.0F;
     }
 
+    public ExpressionKeyframe withTime(double newTime) {
+        return new ExpressionKeyframe(newTime, name, weight);
+    }
+
     public JsonObject toJson() {
         JsonObject object = new JsonObject();
         object.addProperty("time", time);

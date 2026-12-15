@@ -1,0 +1,59 @@
+name: Bug report
+description: Something is broken, crashed, or behaves differently than described.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please fill in as much as you can;
+        logs and exact steps make fixes much faster.
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options:
+        - Fabric
+        - NeoForge
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Minecraft, Boombox, Celerant, Java, and loader versions.
+      placeholder: "Minecraft 26.3, Boombox 1.0.0, Celerant 1.3.0, Java 25, Fabric Loader 0.20.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Timeline editor UI
+        - Recording (/boombox record, key, expr)
+        - Preview / playback
+        - Export (PNG / MP4)
+        - Celerant VRM expressions
+        - Project save / load
+        - Commands / keybind
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: Step-by-step reproduction + expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and screenshots
+      description: Paste `logs/latest.log`, crash reports, or screenshots here.
+      render: text
+    validations:
+      required: false

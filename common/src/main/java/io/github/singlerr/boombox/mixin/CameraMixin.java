@@ -36,7 +36,8 @@ public abstract class CameraMixin {
         setPosition(sample.position());
         setRotation(sample.yaw(), sample.pitch());
         if (sample.roll() != 0.0F) {
-            rotation.rotationZ((float) Math.toRadians(sample.roll()));
+            // rotateZ composes roll onto the yaw/pitch rotation; rotationZ would overwrite it.
+            rotation.rotateZ((float) Math.toRadians(sample.roll()));
         }
     }
 

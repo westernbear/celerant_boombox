@@ -29,6 +29,14 @@ public record CameraKeyframe(
         return new Vec3(x, y, z);
     }
 
+    public CameraKeyframe withTime(double newTime) {
+        return new CameraKeyframe(newTime, x, y, z, yaw, pitch, roll, fov, easing);
+    }
+
+    public CameraKeyframe withEasing(Easing newEasing) {
+        return new CameraKeyframe(time, x, y, z, yaw, pitch, roll, fov, newEasing);
+    }
+
     public CameraSample sample() {
         return new CameraSample(x, y, z, yaw, pitch, roll, fov);
     }

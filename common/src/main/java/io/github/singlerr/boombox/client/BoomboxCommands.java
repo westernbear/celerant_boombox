@@ -109,6 +109,8 @@ public final class BoomboxCommands {
                 .then(source.literal("stop")
                         .executes(context -> run(source, context,
                                 () -> controller().stopAnything(Minecraft.getInstance()))))
+                .then(source.literal("editor")
+                        .executes(context -> run(source, context, BoomboxClient::openEditor)))
                 .then(source.literal("status")
                         .executes(context -> run(source, context, () -> controller().status()))));
     }

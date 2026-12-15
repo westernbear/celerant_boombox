@@ -121,6 +121,45 @@ class CinematicProjectTest {
     }
 
     @Test
+    void replaceAndRemoveKeysKeepTimingOrder() {
+        CinematicProject project = new CinematicProject("edit");
+        project.addCameraKey(key(0, 0, 0, 0, 0, 0, 0, 70, Easing.LINEAR));
+        project.addCameraKey(key(2, 2, 0, 0, 0, 0, 0, 70, Easing.LINEAR));
+        project.addCameraKey(key(4, 4, 0, 0, 0, 0, 0, 70, Easing.LINEAR));
+
+        CameraKeyframe moved = project.cameraKeys().get(0).withTime(3.0).withEasing(Easing.STEP);
+        int newIndex = project.replaceCameraKey(0, moved);
+        assertEquals(1, newIndex, "retimed key should sort between 2s and 4s keys");
+        assertEquals(2.0, project.cameraKeys().get(0).time(), 0.0);
+        assertEquals(3.0, project.cameraKeys().get(1).time(), 0.0);
+        assertEquals(Easing.STEP, project.cameraKeys().get(1).easing());
+        assertEquals(0.0, project.sampleCamera(3.0).orElseThrow().x(), 1e-6);
+        assertEquals(4.0, project.duration(), 0.0);
+
+        CameraKeyframe removed = project.removeCameraKey(1);
+        assertEquals(3.0, removed.time(), 0.0);
+        assertEquals(2, project.cameraKeys().size());
+        assertEquals(2.0, project.cameraKeys().get(0).time(), 0.0);
+        assertEquals(4.0, project.cameraKeys().get(1).time(), 0.0);
+
+        assertThrows(IllegalArgumentException.class, () -> project.replaceCameraKey(0, null));
+        assertThrows(IndexOutOfBoundsException.class, () -> project.removeCameraKey(9));
+
+        project.addExpressionKey(new ExpressionKeyframe(0.0, "happy", 0.5F));
+        project.addExpressionKey(new ExpressionKeyframe(5.0, "sad", 1.0F));
+        int exprIndex = project.replaceExpressionKey(0,
+                new ExpressionKeyframe(9.0, "angry", 0.75F));
+        assertEquals(1, exprIndex, "retimed expression key should sort after 5s key");
+        assertEquals("sad", project.expressionKeys().get(0).name());
+        assertEquals("angry", project.expressionKeys().get(1).name());
+        assertEquals(9.0, project.duration(), 0.0);
+        assertTrue(project.removeExpressionKey(1).clears() == false);
+        assertEquals("sad", project.expressionKeys().get(0).name());
+        assertThrows(IllegalArgumentException.class, () -> project.replaceExpressionKey(0, null));
+        assertThrows(IndexOutOfBoundsException.class, () -> project.removeExpressionKey(4));
+    }
+
+    @Test
     void jsonDefaultsAndClamping() {
         JsonObject root = JsonParser.parseString("""
                 {"fps": 9999, "cameraKeys": [{"time": 0, "x": 0, "y": 0, "z": 0, "yaw": 0, "pitch": 0, "fov": 70, "easing": "unknown"}]}

@@ -3,12 +3,18 @@
   "id": "celerant_boombox",
   "version": "${version}",
   "name": "Celerant Boombox",
-  "description": "Record keyframed cinematic camera shots and VRM expression tracks for Celerant avatars, preview them in game, and export PNG sequences or MP4 videos with ffmpeg.",
+  "description": "Record keyframed cinematic camera shots and VRM expression tracks for Celerant avatars, edit them in a Flashback-style in-game timeline editor, preview them live, and export PNG sequences or MP4 videos with ffmpeg.",
   "authors": [
     "singlerr"
   ],
   "license": "AGPL-3.0-only",
   "environment": "client",
+  "icon": "assets/celerant_boombox/icon.png",
+  "contact": {
+    "homepage": "https://github.com/westernbear/celerant_boombox",
+    "sources": "https://github.com/westernbear/celerant_boombox",
+    "issues": "https://github.com/westernbear/celerant_boombox/issues"
+  },
   "entrypoints": {
     "client": [
       "io.github.singlerr.boombox.fabric.CelerantBoomboxFabric"

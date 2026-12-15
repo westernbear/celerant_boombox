@@ -95,3 +95,9 @@ configurations {
         outgoing.artifact(shadowJar)
     }
 }
+
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+    if (project.hasProperty('boomboxGalleryDir')) {
+        systemProperty 'celerant_boombox.galleryDir', project.property('boomboxGalleryDir').toString()
+    }
+}

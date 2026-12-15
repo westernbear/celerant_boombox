@@ -11,6 +11,9 @@ import java.util.stream.Collectors;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+
+import org.joml.Vector3f;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -22,6 +25,7 @@ import io.github.singlerr.boombox.client.BoomboxClient;
 import io.github.singlerr.boombox.client.BoomboxCommands;
 import io.github.singlerr.boombox.client.CelerantBridge;
 import io.github.singlerr.boombox.client.CinematicController;
+import io.github.singlerr.boombox.client.editor.BoomboxEditorScreen;
 import io.github.singlerr.boombox.cinematic.CameraKeyframe;
 import io.github.singlerr.boombox.cinematic.CameraSample;
 import io.github.singlerr.boombox.cinematic.CinematicProject;
@@ -54,9 +58,12 @@ public final class BoomboxGameTestSuite {
         testCommands(driver);
         testRecordingAndProjectRoundTrip(driver);
         testPlaybackCameraHudAndExpressions(driver);
+        testEditorScreen(driver);
+        testRollOrientation(driver);
         testFrameExport(driver);
         double seconds = (System.nanoTime() - startNanos) / 1_000_000_000.0;
         System.out.printf(Locale.ROOT, "[Boombox GameTest] all scenarios passed in %.2fs%n", seconds);
+        GalleryCapture.captureIfRequested(driver);
     }
 
     // ---- Celerant bridge ----
@@ -114,7 +121,7 @@ public final class BoomboxGameTestSuite {
 
             var boombox = dispatcher.getRoot().getChild("boombox");
             require(boombox != null, "boombox root command must be registered");
-            for (String child : List.of("project", "record", "key", "expr", "play", "export", "stop", "status")) {
+            for (String child : List.of("project", "record", "key", "expr", "play", "export", "editor", "stop", "status")) {
                 require(boombox.getChild(child) != null, "missing /boombox " + child + " command");
             }
             var project = boombox.getChild("project");
@@ -385,6 +392,164 @@ public final class BoomboxGameTestSuite {
             }
         });
         System.out.println("[Boombox GameTest] playback camera override, expression guard and HUD/camera restore passed");
+    }
+
+    // ---- timeline editor screen ----
+
+    private static final String EDITOR_PROJECT = "gt_editor";
+
+    private static void testEditorScreen(GameTestDriver driver) throws Exception {
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            if (controller.isRecording() || controller.isPlaying()) {
+                controller.stopAnything(client);
+            }
+            controller.newProject(EDITOR_PROJECT);
+            CinematicProject project = controller.project();
+            Vec3 base = client.player.position();
+            project.addCameraKey(new CameraKeyframe(0.0, base.x, base.y + 1.0, base.z,
+                    0.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+            project.addCameraKey(new CameraKeyframe(2.0, base.x + 2.0, base.y + 1.0, base.z,
+                    90.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+            project.addExpressionKey(new ExpressionKeyframe(0.0, "happy", 0.5F));
+            String message = BoomboxClient.openEditor();
+            require(message.contains("Opened editor"), "unexpected openEditor message: " + message);
+            require(client.gui.screen() instanceof BoomboxEditorScreen,
+                    "openEditor must display BoomboxEditorScreen, got " + client.gui.screen());
+        });
+        driver.waitTicks(2);
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            require(client.gui.screen() instanceof BoomboxEditorScreen, "editor screen must stay open");
+            BoomboxEditorScreen editor = (BoomboxEditorScreen) client.gui.screen();
+            require(controller.isEditorPreviewActive(), "editor must activate controller preview");
+            require(!controller.isEditorPlaying(), "editor preview must start paused");
+            require(near(editor.playheadTime(), 0.0), "editor playhead must start at 0");
+
+            editor.seek(1.0);
+            require(near(editor.playheadTime(), 1.0), "seek must move the playhead");
+            CameraSample sample = controller.cameraSample();
+            CameraSample expected = controller.project().sampleCamera(1.0).orElseThrow();
+            require(sample != null, "editor scrub must expose a camera sample");
+            require(near(sample.x(), expected.x()) && near(sample.y(), expected.y())
+                    && near(sample.z(), expected.z()) && near(sample.yaw(), expected.yaw(), 1e-3F),
+                    "editor scrub camera sample must match timeline sample");
+
+            int cameraBefore = controller.project().cameraKeys().size();
+            require(editor.addCameraKeyAtPlayhead(), "adding a camera key at the playhead must succeed");
+            require(controller.project().cameraKeys().size() == cameraBefore + 1,
+                    "camera key count should increase");
+            BoomboxEditorScreen.Selection selection = editor.selection();
+            require(selection != null && selection.track() == BoomboxEditorScreen.Track.CAMERA,
+                    "new camera key must be selected: " + selection);
+            CameraKeyframe added = controller.project().cameraKeys().get(selection.index());
+            require(near(added.time(), 1.0), "new camera key must sit at the playhead time");
+            require(Math.abs(added.y() - client.player.getEyePosition().y) <= 1.5,
+                    "new camera key should capture the live player view");
+
+            require(editor.retimeSelected(0.5), "retiming the selected key must succeed");
+            selection = editor.selection();
+            require(selection != null && selection.index() == 1,
+                    "retimed camera key should re-sort between 0s and 2s: " + selection);
+            require(controller.project().cameraKeys().size() == 3, "camera key count should stay 3");
+            require(near(controller.project().cameraKeys().get(1).time(), 0.5),
+                    "retimed key should be at 0.5s");
+
+            require(editor.deleteSelected(), "deleting the selected key must succeed");
+            require(controller.project().cameraKeys().size() == 2, "camera key count should drop back to 2");
+            require(editor.selection() == null, "selection must clear after delete");
+
+            editor.seek(1.5);
+            require(editor.addExpressionKeyAtPlayhead(), "adding an expression key must succeed");
+            selection = editor.selection();
+            require(selection != null && selection.track() == BoomboxEditorScreen.Track.EXPRESSION,
+                    "new expression key must be selected: " + selection);
+            require(controller.project().expressionKeys().size() == 2,
+                    "expression key count should increase");
+            require(editor.retimeSelected(0.25), "retiming expression key must succeed");
+            selection = editor.selection();
+            require(selection != null && selection.index() == 1,
+                    "retimed expression key should sort after the 0s key: " + selection);
+            require(near(controller.project().expressionKeys().get(1).time(), 0.25),
+                    "retimed expression key should be at 0.25s");
+
+            editor.seek(0.0);
+            editor.togglePlayback();
+            require(controller.isEditorPlaying(), "togglePlayback must start editor playback");
+        });
+        driver.waitTicks(3);
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            BoomboxEditorScreen editor = (BoomboxEditorScreen) client.gui.screen();
+            require(editor != null, "editor should still be open");
+            require(controller.isEditorPlaying(), "editor playback should still be running");
+            require(editor.playheadTime() > 0.0, "editor playhead must advance during playback: "
+                    + editor.playheadTime());
+            editor.togglePlayback();
+            require(!controller.isEditorPlaying(), "togglePlayback must pause editor playback");
+
+            editor.seek(1.0);
+            editor.onClose();
+            require(client.gui.screen() == null, "closing editor must leave no screen open");
+            require(!controller.isEditorPreviewActive(), "closing editor must end editor preview");
+            require(controller.cameraSample() == null, "closed editor must not expose a camera sample");
+            require(!controller.isEditorPlaying(), "closed editor must not keep playing");
+        });
+
+        int viaCommand = driver.runLoaderClientCommand("boombox editor");
+        require(viaCommand == 1, "/boombox editor should return 1, got " + viaCommand);
+        driver.waitForClient("editor opened by /boombox editor", client ->
+                client.gui.screen() instanceof BoomboxEditorScreen, 5000);
+        driver.waitTicks(1);
+        driver.runOnClient(client -> {
+            require(client.gui.screen() instanceof BoomboxEditorScreen,
+                    "/boombox editor must open the editor screen");
+            client.gui.screen().onClose();
+            require(client.gui.screen() == null, "closing command-opened editor must restore the game");
+            require(!BoomboxClient.controller().isEditorPreviewActive(),
+                    "closing command-opened editor must end preview");
+        });
+        System.out.println("[Boombox GameTest] timeline editor screen, retime/delete/add keys and preview passed");
+    }
+
+    // ---- roll orientation regression ----
+
+    private static void testRollOrientation(GameTestDriver driver) throws Exception {
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            if (controller.isRecording() || controller.isPlaying()) {
+                controller.stopAnything(client);
+            }
+            controller.newProject("gt_roll");
+            Vec3 base = client.player.position();
+            controller.project().addCameraKey(new CameraKeyframe(0.0,
+                    base.x, base.y + 1.0, base.z, 90.0F, 10.0F, 35.0F, 70.0F, Easing.LINEAR));
+            BoomboxClient.openEditor();
+        });
+        driver.waitTicks(2);
+        driver.runOnClient(client -> {
+            BoomboxEditorScreen editor = (BoomboxEditorScreen) client.gui.screen();
+            require(editor != null, "editor must be open for roll check");
+            editor.seek(0.0);
+        });
+        driver.waitTicks(2);
+        driver.runOnClient(client -> {
+            Camera camera = client.gameRenderer.mainCamera();
+            double yaw = Math.toRadians(90.0);
+            double pitch = Math.toRadians(10.0);
+            Vector3f expected = new Vector3f(
+                    (float) (-Math.sin(yaw) * Math.cos(pitch)),
+                    (float) (-Math.sin(pitch)),
+                    (float) (Math.cos(yaw) * Math.cos(pitch)));
+            Vector3f actual = new Vector3f(0.0F, 0.0F, -1.0F).rotate(camera.rotation());
+            require(actual.distance(expected) < 0.02F,
+                    "nonzero roll must compose with yaw/pitch instead of overriding orientation; expected "
+                            + expected + " got " + actual);
+            client.gui.setScreen(null);
+            require(!BoomboxClient.controller().isEditorPreviewActive(),
+                    "closing roll editor must end preview");
+        });
+        System.out.println("[Boombox GameTest] roll orientation with yaw/pitch passed");
     }
 
     // ---- frame export ----

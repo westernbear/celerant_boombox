@@ -86,6 +86,44 @@ public final class CinematicProject {
         expressionKeys.sort(Comparator.comparingDouble(ExpressionKeyframe::time));
     }
 
+    /** Replaces a camera key, keeps the list sorted by time, and returns its new index. */
+    public int replaceCameraKey(int index, CameraKeyframe keyframe) {
+        if (keyframe == null) {
+            throw new IllegalArgumentException("Keyframe must not be null");
+        }
+        cameraKeys.set(index, keyframe);
+        cameraKeys.sort(Comparator.comparingDouble(CameraKeyframe::time));
+        for (int i = 0; i < cameraKeys.size(); i++) {
+            if (cameraKeys.get(i) == keyframe) {
+                return i;
+            }
+        }
+        return index;
+    }
+
+    public CameraKeyframe removeCameraKey(int index) {
+        return cameraKeys.remove(index);
+    }
+
+    /** Replaces an expression key, keeps the list sorted by time, and returns its new index. */
+    public int replaceExpressionKey(int index, ExpressionKeyframe keyframe) {
+        if (keyframe == null) {
+            throw new IllegalArgumentException("Keyframe must not be null");
+        }
+        expressionKeys.set(index, keyframe);
+        expressionKeys.sort(Comparator.comparingDouble(ExpressionKeyframe::time));
+        for (int i = 0; i < expressionKeys.size(); i++) {
+            if (expressionKeys.get(i) == keyframe) {
+                return i;
+            }
+        }
+        return index;
+    }
+
+    public ExpressionKeyframe removeExpressionKey(int index) {
+        return expressionKeys.remove(index);
+    }
+
     /** Last keyframe time of either track; zero when the project is empty. */
     public double duration() {
         double lastCamera = cameraKeys.isEmpty() ? 0.0 : cameraKeys.get(cameraKeys.size() - 1).time();
