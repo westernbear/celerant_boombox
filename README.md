@@ -85,9 +85,36 @@ expression at a time, so overlapping expression keys behave as a latest-key-wins
 ## Build & test
 
 ```bash
-sh gradlew build          # compiles common/Fabric/NeoForge, runs unit tests
-sh gradlew :common:test
+sh gradlew build                      # compiles common/Fabric/NeoForge, runs unit tests
+sh gradlew :common:test               # unit tests for timeline math, JSON store and export planning
+
+# Client GameTests (launch a real Minecraft 26.3 client, create a test world and run the suite)
+sh gradlew :fabric:runClientGameTest   # or: sh gradlew runFabricClientGameTest
+sh gradlew :neoforge:runClientGameTest # or: sh gradlew runNeoForgeClientGameTest
+sh gradlew runClientGameTests          # both suites
 ```
+
+The client GameTests need a graphical session with OpenGL (a local desktop or Xvfb on Linux) because they
+render frames, read the camera/FOV and capture screenshots. They cover:
+
+- `/boombox` command tree, argument completion, error paths and registration in the loader's real client command
+  dispatcher (Fabric `ClientCommands`, NeoForge `ClientCommandHandler`).
+- Recording camera/expression keys from the live camera, saving, loading, renaming and listing projects.
+- Playback camera position/yaw/FOV override through the `Camera` mixin, expression-track sync with the Celerant
+  bridge safely no-op'ing when Celerant is absent, and HUD/camera-type hide + restore (including not overriding a
+  user-selected perspective or already-hidden HUD).
+- `FrameExporter` frame-count/path planning, direct PNG capture and the full `/boombox export` frame-capture
+  lifecycle; ffmpeg encoding runs when `ffmpeg` is on `PATH`.
+- `CelerantBridge` graceful behavior without Celerant, plus conditional Celerant checks when the mod is present.
+
+Celerant is optional in the dev runtime: if it is not installed, the GameTests verify the bridge's safe absence
+behavior and still exercise the camera/export/expression timeline paths. The suite exits cleanly with `halt(0)`
+after passing because Architectury's dev transformer leaves non-daemon worker pools running at shutdown.
+
+Fabric GameTests use Loom's `fabricApi.configureTests` client GameTest source set (`fabric/src/gametest`,
+entrypoint `fabric-client-gametest`). NeoForge uses a client harness mod (`neoforge/src/gametest`) that builds a
+helper jar into `neoforge/build/gametest/` and runs through the `clientGameTest` run configuration. Shared
+scenario code lives in `common/src/gametest/java`.
 
 Outputs:
 
@@ -106,5 +133,6 @@ Outputs:
   Celerant installed.
 - Opening a screen/menu during export will get captured in the frames; keep the window focused and untouched while
   exporting.
-- Not tested in a live Minecraft client in this environment (no GPU/display); verified by compilation on Fabric and
-  NeoForge plus unit tests for the timeline math, JSON store and export command planning.
+- Automated coverage is unit tests for the timeline math/JSON store/export planning plus Fabric and NeoForge client
+  GameTests on a real Minecraft 26.3 client. A visual check with Celerant and a specific VRM model loaded still needs
+  to be done on a machine with Celerant installed (the GameTests conditionally exercise Celerant when present).

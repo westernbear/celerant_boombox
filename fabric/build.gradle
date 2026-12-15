@@ -37,6 +37,33 @@ dependencies {
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
 }
 
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'celerant_boombox_gametest'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
+sourceSets {
+    gametest {
+        java.srcDir '../common/src/gametest/java'
+    }
+}
+
+loom {
+    runs {
+        client {
+            client()
+            configName = 'Fabric Client'
+            ideConfigGenerated(true)
+            runDir 'runs/client'
+        }
+    }
+}
+
 processResources {
     inputs.property 'version', project.version
 

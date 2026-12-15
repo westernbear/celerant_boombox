@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "celerant_boombox_gametest",
+  "version": "1.0.0",
+  "name": "Celerant Boombox Client Game Tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.singlerr.boombox.fabric.gametest.CelerantBoomboxFabricClientGameTest"
+    ]
+  },
+  "depends": {
+    "celerant_boombox": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

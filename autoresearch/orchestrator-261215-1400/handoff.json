@@ -1,18 +1,37 @@
 {
   "goal": "Create Celerant addon mod (Fabric + NeoForge, MC 26.3) for recording cinematic videos like Flashback, specialized for Celerant VRM avatars",
   "mode": "orchestrator",
-  "predicate": "sh gradlew build (common tests + Fabric jar + NeoForge jar)",
+  "predicate": "sh gradlew build (common tests + Fabric jar + NeoForge jar) + Fabric and NeoForge client GameTests",
   "outcome": "converged",
   "verification": {
     "build": "BUILD SUCCESSFUL",
     "tests": "16 JUnit tests passed in :common:test",
+    "fabric_client_gametest": "BUILD SUCCESSFUL; all shared client GameTest scenarios passed on Fabric",
+    "neoforge_client_gametest": "BUILD SUCCESSFUL; all shared client GameTest scenarios passed on NeoForge",
     "jars": [
       "fabric/build/libs/celerant_boombox-fabric-1.0.0.jar",
       "neoforge/build/libs/celerant_boombox-neoforge-1.0.0.jar"
     ]
   },
+  "commands": [
+    "sh gradlew build",
+    "sh gradlew :common:test",
+    "sh gradlew :fabric:runClientGameTest",
+    "sh gradlew :neoforge:runClientGameTest",
+    "sh gradlew runClientGameTests"
+  ],
+  "gametest_coverage": [
+    "command tree/registration/suggestions/errors in shared dispatcher and loader command dispatchers",
+    "recording camera and expression keys from live camera + project save/load/rename/list roundtrip",
+    "playback camera position/yaw/FOV override through CameraMixin",
+    "expression timeline sync with CelerantBridge no-op guard when Celerant is absent",
+    "HUD and camera-type hide/restore during playback and export",
+    "FrameExporter frame count/path, direct PNG capture and controller export lifecycle",
+    "CelerantBridge graceful absence (and conditional checks when Celerant is installed)"
+  ],
+  "celerant_runtime": "Celerant was not installed in the dev runtime; bridge-absence behavior and conditional skip paths were verified.",
   "units_remaining": [
-    "runtime smoke test in a real Minecraft client with Celerant installed",
+    "visual smoke test in a real Minecraft client with Celerant + a VRM avatar model installed",
     "full world-packet replay/editor UI (explicitly out of MVP scope)"
   ]
 }

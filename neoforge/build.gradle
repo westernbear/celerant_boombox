@@ -41,6 +41,63 @@ dependencies {
     shadowBundle project(path: ':common', configuration: 'transformProductionNeoForge')
 }
 
+sourceSets {
+    gametest {
+        java.srcDir '../common/src/gametest/java'
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+def mainDevJar = tasks.register('mainDevJar', Jar) {
+    group = 'build'
+    description = 'Builds a dev mod jar of the NeoForge module for custom run configurations.'
+    archiveBaseName = 'celerant_boombox-neoforge'
+    archiveVersion = '1.0.0'
+    archiveClassifier = 'devmod'
+    destinationDirectory = layout.buildDirectory.dir('gametest')
+    from sourceSets.main.output
+}
+
+def gametestJar = tasks.register('gametestJar', Jar) {
+    group = 'build'
+    description = 'Builds the NeoForge client GameTest helper mod jar.'
+    archiveBaseName = 'celerant_boombox_gametest'
+    archiveVersion = '1.0.0'
+    destinationDirectory = layout.buildDirectory.dir('gametest')
+    from sourceSets.gametest.output
+}
+
+loom {
+    runs {
+        client {
+            client()
+            configName = 'NeoForge Client'
+            ideConfigGenerated(true)
+            runDir 'runs/client'
+        }
+        clientGameTest {
+            client()
+            configName = 'NeoForge Client GameTest'
+            runDir 'runs/clientGameTest'
+            vmArg '-Dcelerant_boombox.gametest=true'
+            ideConfigGenerated(false)
+            mods {
+                celerant_boombox {
+                    modFiles.from mainDevJar
+                }
+                celerant_boombox_gametest {
+                    modFiles.from gametestJar
+                }
+            }
+        }
+    }
+}
+
+tasks.named('runClientGameTest') {
+    dependsOn mainDevJar, gametestJar
+}
+
 processResources {
     inputs.property 'version', project.version
 

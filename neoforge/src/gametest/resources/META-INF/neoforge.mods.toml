@@ -1,0 +1,33 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "AGPL-3.0-only"
+
+[[mods]]
+modId = "celerant_boombox_gametest"
+version = "1.0.0"
+displayName = "Celerant Boombox NeoForge GameTest"
+authors = "singlerr"
+description = '''
+NeoForge client GameTest harness for Celerant Boombox.
+'''
+
+[[dependencies.celerant_boombox_gametest]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.3.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.celerant_boombox_gametest]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.3,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.celerant_boombox_gametest]]
+modId = "celerant_boombox"
+type = "required"
+versionRange = "[1.0.0,)"
+ordering = "AFTER"
+side = "CLIENT"

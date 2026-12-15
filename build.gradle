@@ -14,6 +14,30 @@ allprojects {
     version = rootProject.mod_version
 }
 
+tasks.register('runFabricClientGameTest') {
+    group = 'verification'
+    description = 'Runs the Fabric client GameTest suite'
+    dependsOn ':fabric:runClientGameTest'
+}
+
+tasks.register('runNeoForgeClientGameTest') {
+    group = 'verification'
+    description = 'Runs the NeoForge client GameTest suite'
+    dependsOn ':neoforge:runClientGameTest'
+}
+
+tasks.register('runClientGameTests') {
+    group = 'verification'
+    description = 'Runs the Fabric and NeoForge client GameTest suites'
+    dependsOn ':fabric:runClientGameTest', ':neoforge:runClientGameTest'
+}
+
+gradle.projectsEvaluated {
+    project(':neoforge').tasks.named('runClientGameTest').configure {
+        mustRunAfter project(':fabric').tasks.named('runClientGameTest')
+    }
+}
+
 subprojects {
     apply plugin: 'dev.architectury.loom-no-remap'
     apply plugin: 'architectury-plugin'
