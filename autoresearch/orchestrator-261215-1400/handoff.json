@@ -1,0 +1,18 @@
+{
+  "goal": "Create Celerant addon mod (Fabric + NeoForge, MC 26.3) for recording cinematic videos like Flashback, specialized for Celerant VRM avatars",
+  "mode": "orchestrator",
+  "predicate": "sh gradlew build (common tests + Fabric jar + NeoForge jar)",
+  "outcome": "converged",
+  "verification": {
+    "build": "BUILD SUCCESSFUL",
+    "tests": "16 JUnit tests passed in :common:test",
+    "jars": [
+      "fabric/build/libs/celerant_boombox-fabric-1.0.0.jar",
+      "neoforge/build/libs/celerant_boombox-neoforge-1.0.0.jar"
+    ]
+  },
+  "units_remaining": [
+    "runtime smoke test in a real Minecraft client with Celerant installed",
+    "full world-packet replay/editor UI (explicitly out of MVP scope)"
+  ]
+}

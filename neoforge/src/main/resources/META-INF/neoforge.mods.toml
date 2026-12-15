@@ -1,0 +1,36 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "AGPL-3.0-only"
+
+[[mods]]
+modId = "celerant_boombox"
+version = "${version}"
+displayName = "Celerant Boombox"
+authors = "singlerr"
+description = '''
+Record keyframed cinematic camera shots and VRM expression tracks for Celerant avatars, preview them in game, and export PNG sequences or MP4 videos with ffmpeg.
+'''
+
+[[dependencies.celerant_boombox]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.3.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.celerant_boombox]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.3,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.celerant_boombox]]
+modId = "celerant"
+type = "optional"
+versionRange = "[1.3.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[mixins]]
+config = "celerant_boombox.mixins.json"
