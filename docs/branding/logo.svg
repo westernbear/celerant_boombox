@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
+  <title id="title">Celerant Boombox logo</title>
+  <desc id="desc">Camera lens and timeline keyframe mark beside the Celerant Boombox wordmark.</desc>
+  <defs>
+    <linearGradient id="iconBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1119"/>
+      <stop offset="1" stop-color="#1b2434"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Icon mark -->
+  <g transform="translate(36 52)">
+    <rect x="0" y="0" width="256" height="256" rx="52" fill="url(#iconBg)"/>
+    <rect x="10" y="10" width="236" height="236" rx="46" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="3"/>
+
+    <!-- Camera lens -->
+    <ellipse cx="128" cy="70" rx="42" ry="30" fill="#0f151f" stroke="#e8a33d" stroke-width="7"/>
+    <circle cx="128" cy="70" r="19" fill="#e8a33d"/>
+    <circle cx="128" cy="70" r="7" fill="#0f151f"/>
+
+    <!-- Timeline panel -->
+    <rect x="34" y="110" width="188" height="114" rx="16" fill="#0c1018" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.1" stroke-width="2"/>
+    <rect x="52" y="126" width="154" height="8" rx="4" fill="#2a3342"/>
+    <rect x="52" y="170" width="154" height="8" rx="4" fill="#2a3342"/>
+
+    <!-- Camera keys -->
+    <polygon points="86,118 105,136 86,154 67,136" fill="#e8a33d"/>
+    <polygon points="146,123 159,136 146,149 133,136" fill="#ffd58a"/>
+    <polygon points="190,123 203,136 190,149 177,136" fill="#e8a33d"/>
+
+    <!-- Expression keys -->
+    <rect x="72" y="168" width="20" height="20" rx="3" fill="#5cc8ff"/>
+    <rect x="122" y="168" width="20" height="20" rx="3" fill="#ff5c66"/>
+    <rect x="174" y="168" width="20" height="20" rx="3" fill="#5cc8ff"/>
+
+    <!-- Playhead -->
+    <rect x="120" y="104" width="5" height="108" rx="2" fill="#ff5c66"/>
+    <polygon points="122,88 135,101 122,114 109,101" fill="#ff5c66"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="332" y="172" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="104" font-weight="700" fill="#f5f7fb" letter-spacing="0">CELERANT</text>
+  <text x="332" y="276" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="104" font-weight="700" fill="#e8a33d" letter-spacing="0">BOOMBOX</text>
+  <text x="338" y="322" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#a0adc1" letter-spacing="1.2">CINEMATIC CAMERA · VRM EXPRESSIONS · TIMELINE EDITOR</text>
+</svg>

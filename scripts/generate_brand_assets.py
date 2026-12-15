@@ -15,6 +15,8 @@ GALLERY = ROOT / "docs" / "gallery" / "01-timeline-camera.png"
 ICON_OUT = ROOT / "common" / "src" / "main" / "resources" / "assets" / "celerant_boombox" / "icon.png"
 NEOFORGE_ICON_OUT = ROOT / "neoforge" / "src" / "main" / "resources" / "icon.png"
 SOCIAL_OUT = ROOT / "docs" / "social-preview.png"
+LOGO_OUT = ROOT / "docs" / "branding" / "logo.png"
+LOGO_LIGHT_OUT = ROOT / "docs" / "branding" / "logo-on-light.png"
 
 ACCENT = (232, 163, 61, 255)
 CYAN = (92, 200, 255, 255)
@@ -180,6 +182,23 @@ def make_social_preview() -> Image.Image:
     return card.convert("RGB")
 
 
+def make_logo(light_background: bool) -> Image.Image:
+    width, height = 1280, 360
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+
+    mark = make_icon().resize((256, 256), Image.Resampling.LANCZOS)
+    image.alpha_composite(mark, (36, 52))
+
+    title_color = (17, 24, 39, 255) if light_background else (245, 247, 251, 255)
+    sub_color = (71, 85, 105, 255) if light_background else (160, 173, 193, 255)
+    draw.text((332, 72), "CELERANT", font=font(104, True), fill=title_color)
+    draw.text((332, 176), "BOOMBOX", font=font(104, True), fill=ACCENT)
+    draw.text((338, 300), "CINEMATIC CAMERA  ·  VRM EXPRESSIONS  ·  TIMELINE EDITOR",
+              font=font(21, True), fill=sub_color)
+    return image
+
+
 def main() -> None:
     icon = make_icon()
     for out in (ICON_OUT, NEOFORGE_ICON_OUT):
@@ -190,6 +209,10 @@ def main() -> None:
     SOCIAL_OUT.parent.mkdir(parents=True, exist_ok=True)
     social.save(SOCIAL_OUT, "PNG", optimize=True)
     print(f"wrote {SOCIAL_OUT}")
+    for out, light_bg in ((LOGO_OUT, False), (LOGO_LIGHT_OUT, True)):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        make_logo(light_bg).save(out, "PNG", optimize=True)
+        print(f"wrote {out}")
 
 
 if __name__ == "__main__":
