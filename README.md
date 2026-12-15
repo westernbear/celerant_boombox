@@ -9,6 +9,8 @@
   <img src="https://img.shields.io/badge/Java-25-red.svg" alt="Java 25">
   <img src="https://img.shields.io/badge/loader-Fabric%20%7C%20NeoForge-orange.svg" alt="Fabric and NeoForge">
   <img src="https://img.shields.io/badge/environment-client--side-blueviolet.svg" alt="Client-side">
+  <a href="https://modrinth.com/mod/celerant-boombox"><img src="https://img.shields.io/badge/Modrinth-celerant--boombox-00AF5C.svg" alt="Modrinth"></a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/celerant-boombox"><img src="https://img.shields.io/badge/CurseForge-celerant--boombox-F16436.svg" alt="CurseForge"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs welcome"></a>
 </p>
 
@@ -105,8 +107,9 @@ example MCglTF, plus Fabric API / Iris / OneConfig on Fabric) are required as de
 
 1. Install **Minecraft 26.3**, **Java 25** and either **Fabric Loader 0.20.1+** or **NeoForge 26.3**.
 2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.0+ and its dependencies if you want VRM expressions.
-3. Download the jar for your loader from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest)
-   and drop it into your `mods/` folder:
+3. Download the jar for your loader from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest),
+   [Modrinth](https://modrinth.com/mod/celerant-boombox) or
+   [CurseForge](https://www.curseforge.com/minecraft/mc-mods/celerant-boombox) and drop it into your `mods/` folder:
    - Fabric: `celerant_boombox-fabric-1.0.0.jar` (requires Fabric API)
    - NeoForge: `celerant_boombox-neoforge-1.0.0.jar`
 4. Optional: install `ffmpeg` and make sure `ffmpeg` is on `PATH` for automatic MP4 encoding.

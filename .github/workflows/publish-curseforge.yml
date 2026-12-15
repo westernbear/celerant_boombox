@@ -1,0 +1,58 @@
+name: Publish to CurseForge
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: 'Existing CurseForge project ID (create the project on authors.curseforge.com first)'
+        required: false
+        default: ''
+        type: string
+      release_type:
+        description: 'release, beta or alpha'
+        required: false
+        default: release
+        type: choice
+        options:
+          - release
+          - beta
+          - alpha
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build & upload CurseForge files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build
+        run: ./gradlew :common:test :fabric:build :neoforge:build --no-daemon --stacktrace
+
+      - name: Publish to CurseForge
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ inputs.project_id || secrets.CURSEFORGE_PROJECT_ID }}
+          RELEASE_TYPE: ${{ inputs.release_type }}
+        run: |
+          if [ -z "$CURSEFORGE_API_TOKEN" ]; then
+            echo "::error::Add a CURSEFORGE_API_TOKEN repository secret (Author API token from authors.curseforge.com) first."
+            exit 1
+          fi
+          if [ -z "$CURSEFORGE_PROJECT_ID" ]; then
+            echo "::error::Provide a project_id input or CURSEFORGE_PROJECT_ID repository secret first."
+            exit 1
+          fi
+          python3 scripts/publish_curseforge.py --project-id "$CURSEFORGE_PROJECT_ID" --release-type "$RELEASE_TYPE"

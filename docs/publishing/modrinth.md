@@ -1,5 +1,8 @@
 # Modrinth / CurseForge listing kit
 
+> **Published:** Modrinth project [`celerant-boombox`](https://modrinth.com/mod/celerant-boombox)
+> (`8rfscfIY`, v1.0.0 Fabric `f61ADbTS` + NeoForge `YScyJxZM`, 5 gallery images, submitted for review).
+
 Copy-paste material for publishing Celerant Boombox on Modrinth and mirroring it on CurseForge. Complete the
 pre-launch checklist in [`playbook.md`](playbook.md) before submitting.
 
@@ -106,10 +109,10 @@ A ready script and GitHub Actions workflow are included:
 
 - `scripts/publish_modrinth.py --dry-run` validates the metadata, changelog, icon and both built jars without calling
   the API.
-- With a Modrinth personal access token that has `PROJECT_CREATE` and `VERSION_CREATE` scopes:
+- With a Modrinth personal access token that has `PROJECT_CREATE`, `PROJECT_WRITE` and `VERSION_CREATE` scopes:
 
   ```bash
-  # Create the celerant-boombox project, upload both Fabric/NeoForge versions, request review
+  # Create the celerant-boombox project, upload both Fabric/NeoForge versions + 5 gallery images, request review
   MODRINTH_TOKEN=... python scripts/publish_modrinth.py --submit
 
   # Or upload a new version to an existing project
@@ -121,7 +124,8 @@ A ready script and GitHub Actions workflow are included:
   **Publish to Modrinth** workflow (`workflow_dispatch`). It builds/tests the jars and runs the script.
 
 Modrinth still requires account-level moderator review before a new project or version becomes public; the script
-submits the request. Gallery images and videos are uploaded from the Modrinth dashboard (see the order below).
+submits the request. It also uploads the five gallery images from `docs/gallery/`; add a showcase video from the
+Modrinth dashboard afterward.
 
 ## Gallery upload order
 

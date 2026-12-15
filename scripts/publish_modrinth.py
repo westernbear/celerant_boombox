@@ -1,7 +1,8 @@
 """Publish Celerant Boombox to Modrinth (project create + Fabric/NeoForge versions).
 
-Requires a Modrinth personal access token with the `PROJECT_CREATE` and `VERSION_CREATE`
-scopes (for a brand-new project) or `VERSION_CREATE` (for an existing project):
+Requires a Modrinth personal access token with the `PROJECT_CREATE`, `PROJECT_WRITE`
+and `VERSION_CREATE` scopes (for a brand-new project) or `PROJECT_WRITE` + `VERSION_CREATE`
+(for an existing project):
 
     set MODRINTH_TOKEN=...            # Windows cmd
     $env:MODRINTH_TOKEN = "..."       # PowerShell
@@ -24,6 +25,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -127,9 +129,11 @@ def create_project(token: str, version: str, body: str, icon: Path) -> str:
         "body": body,
         "categories": ["utility"],
         "additional_categories": [],
+        "is_draft": True,
         "client_side": "required",
         "server_side": "unsupported",
         "project_type": PROJECT_TYPE,
+        "initial_versions": [],
         "license_id": "AGPL-3.0-only",
         "issues_url": ISSUES_URL,
         "source_url": SOURCE_URL,
@@ -167,6 +171,38 @@ def upload_version(token: str, project_id: str, version: str, loader: str, jar: 
     print(f"  file: {result.get('files', [{}])[0].get('filename', jar.name)}")
 
 
+GALLERY = [
+    ("01-timeline-camera.png", "Timeline editor & camera inspector",
+     "Camera and expression tracks, scrubbable playhead, keyframe inspector and live world preview.", True),
+    ("02-expression-inspector.png", "Expression key inspector",
+     "VRM expression track with name/weight editing and clear keys.", False),
+    ("03-project-browser.png", "Project browser",
+     "Open saved projects from the in-editor browser.", False),
+    ("04-playback-zoomed.png", "Zoomed timeline during playback preview",
+     "Zoomed timeline with live camera preview during editor playback.", False),
+    ("05-wide-end-key.png", "Wide end shot",
+     "Wide camera view with the final keyframe selected.", False),
+]
+
+
+def upload_gallery(token: str, project_id: str) -> None:
+    for ordering, (filename, title, description, featured) in enumerate(GALLERY, start=1):
+        path = ROOT / "docs" / "gallery" / filename
+        if not path.is_file():
+            print(f"  gallery image missing, skipped: {filename}")
+            continue
+        query = urllib.parse.urlencode({
+            "ext": "png",
+            "featured": str(featured).lower(),
+            "title": title,
+            "description": description,
+            "ordering": ordering,
+        })
+        request_json("POST", f"/project/{project_id}/gallery?{query}", token,
+                     path.read_bytes(), "image/png")
+        print(f"  uploaded gallery image {filename}")
+
+
 def submit_project(token: str, project_id: str) -> None:
     payload = json.dumps({"requested_status": "approved"}).encode("utf-8")
     request_json("PATCH", f"/project/{project_id}", token, payload, "application/json")
@@ -201,6 +237,7 @@ def main() -> None:
         print(f"  game version: {GAME_VERSION}, environment: {SUPPORTED_ENVIRONMENT}")
         print(f"  summary ({len(SUMMARY)} chars): {SUMMARY}")
         print(f"  body: {len(body)} chars, changelog: {len(changelog)} chars")
+        print("  gallery: " + ", ".join(name for name, *_ in GALLERY))
         for loader, path in jars.items():
             state = "found" if path.is_file() else "MISSING (run gradle build first)"
             print(f"  {loader}: {path.relative_to(ROOT)} [{state}]")
@@ -230,11 +267,13 @@ def main() -> None:
     for loader, jar in jars.items():
         upload_version(token, project_id, version, loader, jar, changelog)
 
+    upload_gallery(token, project_id)
+
     if args.submit or created:
         submit_project(token, project_id)
 
-    print("Done. Project page: https://modrinth.com/mod/" + (project_id if created else project_id))
-    print("Next: upload gallery images (docs/gallery/*.png) and the showcase clip in the Modrinth dashboard.")
+    print("Done. Project page: https://modrinth.com/mod/" + project_id)
+    print("Next: add a YouTube/showcase clip in the Modrinth dashboard if available.")
 
 
 if __name__ == "__main__":
