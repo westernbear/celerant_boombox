@@ -16,14 +16,18 @@
 
 # Celerant Boombox
 
-**Record keyframed cinematic camera shots and VRM expression tracks for [Celerant](https://modrinth.com/mod/celerant)
-avatars, edit them in a Flashback-style in-game timeline editor, preview them live, and export PNG sequences or an
-MP4 with `ffmpeg`.**
+**Record multi-camera cinematic shots and layered VRM expression/pose/motion tracks for [Celerant](https://modrinth.com/mod/celerant)
+avatars, edit them in a Flashback-style in-game timeline editor, preview them live, and export framed, graded,
+subtitled PNG sequences or MP4s with `ffmpeg`.**
 
-Celerant Boombox is a client-side addon for Celerant (VRM avatars in Minecraft) and a lightweight, VRM-focused take
-on the camera-path + export workflow of [Flashback](https://modrinth.com/mod/flashback). Instead of replaying world
-packets, it replays a camera path and drives your local Celerant VRM avatar's expressions while you act out the shot
-live. Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Architectury multiloader).
+Celerant Boombox is a client-side addon for Celerant (VRM avatars in Minecraft) and a studio-style take on the
+camera-path + export workflow of [Flashback](https://modrinth.com/mod/flashback). It records client-observed world
+clips (entity transforms and block changes) and replays a camera/character/audio timeline while you act out the shot
+live. Its multi-camera shots, camera rigs, layered expressions, pose/ragdoll/IK/VMD tracks, lip-sync, subtitles,
+markers and render presets are modelled on Unreal Sequencer/Movie Render Queue, Unity Timeline/Cinemachine and 3D
+anime tools such as VRoid/VRM and MMD — see
+[docs/research/tool-feature-research.md](docs/research/tool-feature-research.md) for the research and feature mapping.
+Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Architectury multiloader).
 
 > **New here?** Press `F6` in a world (or run `/boombox editor`) to open the timeline editor, and see the
 > [Gallery](#gallery) below. Start from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest)
@@ -31,13 +35,22 @@ live. Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Arc
 
 ## Why Celerant Boombox?
 
-- **Made for VRM acting** — camera paths and expression tracks are edited together, so the avatar's face changes on
-  the same timeline as the shot.
-- **Edit visually, not just by command** — scrub, drag keyframes, tweak easing/FOV/pose and preview live against the
-  world behind the editor.
+- **Made for VRM acting** — camera shots, layered expression mixes, humanoid pose gestures, procedural ragdoll,
+  world-space two-bone hand/foot IK, head/neck aim-IK and VMD camera/morph/motion import are edited on the same
+  timeline, with Celerant's VRM spring-bone physics still running underneath.
+- **Studio tools in-game** — named cameras with cuts/blends, follow/look-at/world-waypoint/shake rigs, entity/selector
+  targets with damped follow/look-at, depth-of-field focus pulls, subtitles/markers, an audio bed with lip-sync,
+  FXAA + screen-space ray-traced reflections and SSAO post effects, temporal supersampling, time dilation,
+  freeze-world export, batch render queue, nested subsequence timelines, guides and undo/redo.
+- **Edit visually, not just by command** — scrub, drag keyframes, tweak easing/FOV/pose, switch cameras, edit shots
+  and expressions, and preview the letterboxed, subtitled frame live against the world behind the editor.
 - **Works without Celerant** — the Celerant bridge is optional reflection; camera recording, the editor, preview and
   export still work if Celerant is not installed.
-- **Exports real frames** — fixed-rate PNG capture and automatic `cinematic.mp4` encoding with `ffmpeg` when present.
+- **World clips & deterministic capture** — record client-observed entity/block state alongside the timeline,
+  replay it in preview/editor/export, freeze world ticking, dilate time, queue batch renders and compose nested
+  subsequences.
+- **Exports real frames** — fixed-rate PNG capture and automatic `cinematic.mp4` encoding with `ffmpeg` when present,
+  including aspect fit/crop, temporal supersampling, grade, fades, subtitles and audio.
 - **Multiloader by construction** — shared common code with thin Fabric and NeoForge glue, tested on both loaders.
 
 ## Contents
@@ -70,23 +83,89 @@ In-game editor screenshots captured at 1280×720 (GUI scale 2) while scrubbing t
 
 ## Features
 
-- **Camera path**: records camera position, yaw, pitch, roll and FOV at marked moments; samples a smooth time-aware
-  cubic Hermite path with per-segment easing (`linear`, `ease_in`, `ease_out`, `ease_in_out`, `step`) and wrapped yaw.
-- **VRM specialization**: uses the Celerant public API (through reflection, so Celerant stays optional) to snapshot
-  the loaded avatar path/scale, auto-enable avatar mode during playback, hide the first-person hand/HUD so the VRM
-  avatar is the subject, and drive Celerant morph expressions (e.g. `happy`, `angry`, blink presets) from a timeline.
-  Expression state is restored when playback stops.
-- **Timeline editor UI**: a Flashback-style in-game editor (press `F6` or run `/boombox editor`) shows the camera and
-  expression tracks on a zoomable, scrollable timeline. Scrub with the mouse, drag keyframes to retime them, add keys
-  at the playhead (`+ Cam` snapshots your live player view, `+ Expr` adds an expression key), delete keys, and edit
-  camera/expression fields in the inspector (time, position, yaw/pitch/roll, FOV, easing, expression name/weight).
-  The world stays visible behind the editor and the camera preview scrubs live. Buttons cover Play/Pause, loop
-  playback, Fit, Save/New/Open (project browser) and Export.
-- **Preview**: plays the camera path in real time while you keep controlling the avatar and world.
-- **Export**: renders the project at a fixed frame rate (frame time = `frameIndex / fps`), captures one PNG per
-  rendered frame, then runs `ffmpeg` to produce `cinematic.mp4`. Without `ffmpeg` the PNG frames are still kept.
+- **Camera path & multi-camera**: records camera position, yaw, pitch, roll and FOV at marked moments; samples smooth
+  time-aware cubic Hermite paths with wrapped yaw. Add named cameras (`/boombox camera add <name>`), select the active
+  recording camera (`camera use <name>`), and cut or blend between them on the shot track (`/boombox shot add ...`).
+- **Camera rigs (Cinemachine-style)**: per-camera `follow` (offset from a target), `look-at` (aim at a target plus
+  offset with blend weight) and procedural `shake` (`handheld` or decaying `impact` with amplitude, frequency and
+  seed). Targets default to the acting player but support `entity:<uuid>`, `nearest[:radius]`,
+  `type:<id>[:radius]` and absolute world waypoints (`lookatworld`), with optional stateful exponential damping
+  (`camera damping follow|lookat|both <seconds>`); damping state resets on seeks/playback start so exports stay
+  deterministic. Rigs also work in the editor and export.
+- **Easing curves**: `linear`, `ease_in`, `ease_out`, `ease_in_out`, `step`, `sine_in_out`, `expo_in_out`,
+  `back_out`, `bounce_out`, `elastic_out`.
+- **VRM specialization**: uses the Celerant API/runtime hooks (through reflection, so Celerant stays optional) to
+  snapshot the loaded avatar path/scale, auto-enable avatar mode during playback, hide the first-person hand/HUD so
+  the VRM avatar is the subject, enable spring-bone physics while capturing and restore it afterwards.
+- **Layered expression mixes**: legacy keys hold latest-key-wins; timed keys (`duration`, `fadeIn`, `fadeOut`) can
+  overlap, so an emotion baseline can run under blink and lip-sync layers. With the extended Celerant runtime
+  (`setExpressionMix(Map)`) all active values are applied together, honouring VRM 1.0 `isBinary`,
+  `overrideMouth`, `overrideBlink` and `overrideLookAt` (`block`/`blend`); older Celerant builds fall back to the
+  strongest active expression.
+- **Humanoid pose & aim-IK tracks**: timed pose keys (`/boombox pose add <time> <preset> <weight> <duration>
+  [fadeIn] [fadeOut]`) blend built-in gestures (`idle`, `wave`, `bow`, `cheer`, `point`, `think`, `dramatic`,
+  `dance`; `wave`/`dance`/`cheer`/`bow` include procedural motion loops) or custom per-bone Euler deltas from JSON.
+  Celerant's `setPoseOverride` suppresses automatic player/locomotion retargeting and drives the humanoid rig while
+  idle breathing/sway and VRM spring-bone physics keep running. `/boombox pose lookat <weight>` adds a procedural
+  head/neck aim-IK layer that turns the avatar toward the camera.
+- **Two-bone IK & procedural ragdoll**: `/boombox ik set <hand|foot> <left|right> <x> <y> <z> [weight]` solves an
+  analytic shoulder-elbow-hand or hip-knee-foot chain toward a world-space target in parent-rest Euler deltas and
+  blends it onto pose keys. When Celerant is loaded, IK reads the **actual avatar skeleton profile** (real joint
+  positions, limb lengths and relaxed rest directions via `skeletonProfile()`), falling back to approximate humanoid
+  proportions only when Celerant is absent. `/boombox ragdoll add <time> <duration> [weight] [seed]` adds
+  deterministic impulse-driven ragdoll animation that stumbles and settles into a limp pose while Celerant spring
+  bones simulate hair/cloth.
+- **VMD import**: `/boombox import vmd <file> [all|camera|motion|morph]` reads MikuMikuDance `.vmd` files from
+  `boombox/vmd/`, converting camera keys (30 fps), morph keys (Japanese/VRM 1.0/0.x vowel mapping) to timed expression
+  keys and bone keys to sampled 30 fps humanoid pose keys (`右腕`, `左ひざ`, `頭`, etc. mapped to VRM humanoid names).
+  Per-channel VMD Bezier interpolation curves are applied to bone translation/rotation channels and bone local
+  translations (for example `センター` root motion, scaled from MMD units to meters) are passed through Celerant's
+  pose translation override; `poseKeys[].translations` and `PoseState.translations` round-trip in JSON.
+- **World clip recording/replay**: `/boombox world record start <name>` captures the client-observed world at 20 Hz —
+  entity transform tracks within 64 blocks and block state changes through a `ClientLevel.setBlock` hook — then
+  `/boombox world record stop` saves `<gameDir>/boombox/world/<name>.json` and attaches it to the project. During
+  preview/editor/export the replay engine reconstructs recorded block states and interpolated entity transforms,
+  seeks backwards cleanly, and restores original blocks and entity transforms when playback stops. Attach existing
+  clips with `/boombox world use <name>`, detach with `world clear`, inspect with `world list|status`.
+- **Audio & lip-sync**: set a bed from `<gameDir>/boombox/audio/<file>` (`/boombox audio set <file> [offset] [volume]`),
+  preview it live (WAV plays directly; MP3/OGG/FLAC are decoded to a cached WAV with `ffmpeg` when present), and
+  generate timed VRM lip-sync keys from WAV energy/zero-crossing analysis (`/boombox lipsync <file> [weight]`),
+  automatically choosing VRM 1.0 (`aa ih ou ee oh`) or 0.x (`a i u e o`) vowel names when Celerant reports them.
+  Export muxes the audio with `ffmpeg` and follows the project time scale with `atempo`.
+- **Depth of field & in-game post effects**: a focus track (`/boombox focus add <time> <distance> <range> <blur>
+  [easing]`) drives a real depth-buffer bokeh post effect (`celerant_boombox:cinematic`) in-game and in exported
+  frames. The same post chain applies FXAA anti-aliasing (`render aa on|off`), screen-space ray-marched ambient
+  occlusion (`render ao <0..1>`) and screen-space ray-marched reflections (`render rays <0..1>`) reconstructed from
+  the depth buffer. Focus distance/range/blur interpolate with easing for rack-focus pulls.
+- **Nested subsequences**: `/boombox sequence add <project> <start> [speed] [on|off]` embeds another saved project's
+  camera/expression/pose/focus tracks at an offset and playback speed, up to four nesting levels. With `off`, only
+  animations are layered while the parent camera continues shooting.
+- **Subtitles, markers & preview overlay**: subtitle cues (`/boombox subtitle add <start> <end> <text>`) are drawn by
+  an in-game preview overlay with aspect-ratio letterbox bars and fades, and burned into exports through an ASS
+  subtitle file. Markers (`/boombox marker add <time> <label> [message]`) appear on the ruler and fire chat messages
+  when playback crosses them.
+- **Timeline editor UI**: a Flashback-style in-game editor (press `F6` or run `/boombox editor`) shows CAMERA, EXPR
+  and SHOT tracks on a zoomable, scrollable timeline. Scrub with the mouse, drag keyframes to retime them, add keys
+  at the playhead (`+ Cam` snapshots your live player view, `+ Expr` adds an expression key, `+ Shot` adds a clip for
+  the selected camera), delete keys, and edit fields in the inspector (camera time/position/angles/FOV/easing;
+  expression name/weight; shot camera/start/end/blend). A camera selector (`Cam: <name>`) switches which track is
+  edited. `G` toggles rule-of-thirds/safe-area guides; `Ctrl+Z`/`Ctrl+Y` undo and redo project edits. The world stays
+  visible behind the editor and the camera preview scrubs live. Buttons cover Play/Pause, loop playback, Fit, Save,
+  New, Open (project browser) and Export.
+- **Preview**: plays the camera path, expressions, markers, WAV audio and overlay in real time while you keep
+  controlling the avatar and world.
+- **Render presets**: aspect (`source`, `16:9`, `9:16`, `1:1`, `4:3`, `21:9`), fit (`pad`/`crop`), output size, CRF,
+  x264 preset, colour grade (`brightness`, `contrast`, `saturation`, `gamma`, `vignette`, `grain`), fade in/out,
+  subtitle burn-in, export range, FXAA/AO, temporal supersampling (`x1..x8`) for motion-blur-style accumulation,
+  optional world/entity freeze during capture (`render freeze on|off`) and project time dilation
+  (`/boombox time scale <0.1..4.0>`, applied to preview and export, including audio tempo).
+- **Batch render queue**: `/boombox queue add <project>` queues saved projects; `/boombox queue start [fps]` renders
+  them one after another, restores the pre-queue live project when finished, and `/boombox stop` cancels the queue.
+- **Export**: renders the project at a fixed frame rate, captures one PNG per captured frame (`supersample` frames
+  per output frame), then runs `ffmpeg` to produce `cinematic.mp4` with the configured filters and audio. Without
+  `ffmpeg` the PNG frames and `captions.ass` are still kept.
 - **Projects**: saved as JSON under `<gameDir>/boombox/projects/<name>.json`. Project names are restricted to
-  `[A-Za-z0-9_-]{1,64}`.
+  `[A-Za-z0-9_-]{1,64}`; camera names to `[A-Za-z0-9_-]{1,32}`. 1.0 single-camera projects load unchanged.
 
 ## Compatibility
 
@@ -95,9 +174,9 @@ In-game editor screenshots captured at 1280×720 (GUI scale 2) while scrubbing t
 | Minecraft | Java Edition **26.3** |
 | Java | **25** |
 | Fabric | Fabric Loader `0.20.1+`, Fabric API `0.169.4+26.3` |
-| NeoForge | NeoForge `26.3.0.41-beta` or newer `26.3.x` |
+| NeoForge | NeoForge `26.3.0.119+` (Architectury API `22.1.7`, Fabric API `0.169.4+26.3`) |
 | Side | **Client-side** only (safe to use on singleplayer or any server) |
-| Celerant | `1.3.0+` recommended for VRM expressions (optional for camera/editor/export) |
+| Celerant | **extended 1.3.1 build** for expression mixes, pose override, aim-IK and spring-bone control; older `1.3.0+` works with single-expression fallback (optional for camera/editor/export) |
 | `ffmpeg` | Optional, on `PATH` for automatic `cinematic.mp4` encoding |
 
 Supported mods: [Celerant](https://modrinth.com/mod/celerant) (VRM avatars). Celerant's own dependencies (for
@@ -140,6 +219,35 @@ Prefer building it yourself? See [Build & test](#build--test).
 
    The editor's Play/Pause/Loop buttons preview the timeline too, with live scrubbing and key editing.
 
+### Studio workflow example
+
+```text
+/boombox record start shortfilm
+/boombox camera add close
+/boombox camera use main
+/boombox camera follow 0 0 -4 1            # camera rides with the acting player
+/boombox camera lookat 0 1.6 0 0.7         # blend aim toward the avatar
+/boombox camera shake handheld 0.08 1.5 1.2 3
+/boombox key ease_in_out
+/boombox camera use close
+/boombox key linear                        # record the close-up camera
+/boombox expr timed blink 1 0.25 0.05 0.08
+/boombox record stop
+/boombox shot add main 0 3 0
+/boombox shot add close 3 6 1.0            # one-second blend into the close-up
+/boombox audio set theme.wav 0 0.8         # file lives in boombox/audio/theme.wav
+/boombox lipsync theme.wav 0.9
+/boombox subtitle add 0.5 2.5 Hello, VRM!
+/boombox marker add 3.0 cut "Close-up shot"
+/boombox render aspect 16:9
+/boombox render size 1920 1080
+/boombox render fit crop
+/boombox render supersample 2               # captures 120 fps, accumulates to 60 fps motion blur
+/boombox render grade 0 1.05 1.1 1 0.25 3
+/boombox render fade 0.4 0.6
+/boombox export 60
+```
+
 ## Commands
 
 All commands are client-side (`/boombox ...`):
@@ -147,11 +255,12 @@ All commands are client-side (`/boombox ...`):
 | Command | Purpose |
 |---|---|
 | `/boombox record start <name>` | Start a fresh recording timer and project. |
-| `/boombox key [easing] [roll]` | Add a camera key at the current camera view and elapsed time. |
+| `/boombox key [easing] [roll]` | Add a camera key on the active recording camera at the current view and elapsed time. |
 | `/boombox expr <name> [weight]` | Add an expression key at the current elapsed time and try it on Celerant now. |
-| `/boombox expr clear` | Add a key that clears the active expression. |
+| `/boombox expr timed <name> <weight> <duration> [fadeIn] [fadeOut]` | Add a timed, fading expression key layer. |
+| `/boombox expr clear` | Add a key that clears the baseline expression. |
 | `/boombox record stop` | Stop recording, snapshot avatar metadata and save the project. |
-| `/boombox play` | Realtime preview of the camera/expression timeline. |
+| `/boombox play` | Realtime preview of cameras, expressions, markers, overlays and audio. |
 | `/boombox export [fps]` | Fixed-rate frame export + ffmpeg encode (default project fps, 60). |
 | `/boombox editor` | Open the timeline editor UI (also bound to `F6`). |
 | `/boombox stop` | Stop recording/playback/export. |
@@ -159,9 +268,69 @@ All commands are client-side (`/boombox ...`):
 | `/boombox project save [name]` | Save (optionally renaming) the current project. |
 | `/boombox project load <name>` | Load a saved project. |
 | `/boombox project list` | List saved projects. |
-| `/boombox status` | Show project, playback state and Celerant avatar info. |
+| `/boombox camera add\|use\|remove <name>` | Create, select for recording/rig edits, or remove a named camera. |
+| `/boombox camera list` | List cameras with key and rig counts. |
+| `/boombox camera follow <x> <y> <z> [weight]` | Follow the acting player with an offset. |
+| `/boombox camera lookat <x> <y> <z> [weight]` | Aim at the acting player plus offset. |
+| `/boombox camera lookatworld <x> <y> <z> [weight]` | Aim at an absolute world-space waypoint (ignores the player anchor). |
+| `/boombox camera target <follow\|lookat> <player\|entity:UUID\|nearest[:r]\|type:id[:r]>` | Select the follow/look-at target (live client entity resolution). |
+| `/boombox camera damping <follow\|lookat\|both> <0..5s>` | Set stateful exponential damping for follow/look-at. |
+| `/boombox camera shake <handheld\|impact\|none> [posAmp] [rotDeg] [freq] [seed]` | Add deterministic procedural camera shake. |
+| `/boombox camera clear` | Clear follow/look-at/shake targets and damping on the active camera. |
+| `/boombox shot add <camera> <start> <end> [blend]` | Add a shot clip; `blend` 0 is a hard cut, >0 blends from the previous shot. |
+| `/boombox shot list\|clear` / `shot remove <index>` | Inspect or edit the shot track. |
+| `/boombox subtitle add <start> <end> <text...>` | Add a bottom subtitle cue (preview + ASS burn-in). |
+| `/boombox subtitle list\|clear` | Inspect or edit subtitle cues. |
+| `/boombox marker add <time> <label> [message...]` | Add a marker that fires a chat message during playback. |
+| `/boombox marker list\|clear` | Inspect or edit markers. |
+| `/boombox audio set <file> [offset] [volume]` | Set the audio bed from `boombox/audio/<file>`. |
+| `/boombox audio clear` | Remove the audio bed. |
+| `/boombox lipsync <file> [weight]` | Generate timed lip-sync keys from a WAV in `boombox/audio/`. |
+| `/boombox render aspect <source\|16:9\|9:16\|1:1\|4:3\|21:9>` | Set output aspect. |
+| `/boombox render size <width> <height>` | Set output size (`0 0` = source size). |
+| `/boombox render fit <pad\|crop>` | Letterbox-pad or centre-crop to the target aspect. |
+| `/boombox render grade <b> <c> <s> <gamma> <vignette> <grain>` | Colour grade, vignette strength and film grain. |
+| `/boombox render fade <in> <out>` | Fade from/to black preview and export. |
+| `/boombox render supersample <1..8>` | Temporal accumulation factor for motion-blur-style export. |
+| `/boombox render subtitles <on\|off>` | Toggle ASS subtitle burn-in. |
+| `/boombox render crf <0..51>` / `preset <name>` | x264 quality and speed preset. |
+| `/boombox render range <start> <end>` | Export only a time range (`end 0` = to project end). |
+| `/boombox render aa <on\|off>` | Toggle in-game/export FXAA anti-aliasing post pass. |
+| `/boombox render ao <0..1>` | Screen-space ray-marched ambient occlusion strength. |
+| `/boombox render rays <0..1>` | Screen-space ray-marched reflection strength (depth-normal ray march). |
+| `/boombox render freeze <on\|off>` | Freeze client world/entity/particle ticking while exporting. |
+| `/boombox render show` | Print the active render settings (including AA/AO/rays/freeze/time scale). |
+| `/boombox pose add <time> <preset> <weight> <duration> [fadeIn] [fadeOut]` | Add a timed humanoid pose key (`idle`, `wave`, `bow`, `cheer`, `point`, `think`, `dramatic`, `dance`). |
+| `/boombox pose lookat <0..1>` | Blend in procedural head/neck aim-IK toward the camera. |
+| `/boombox pose list\|clear` / `pose remove <index>` | Inspect or edit pose keys. |
+| `/boombox ragdoll add <time> <duration> [weight] [seed]` | Add a deterministic impulse-driven ragdoll key. |
+| `/boombox ragdoll list\|clear` / `ragdoll remove <index>` | Inspect or edit ragdoll keys. |
+| `/boombox ik set <hand\|foot> <left\|right> <x> <y> <z> [weight]` | Set a world-space two-bone IK target for a hand or foot. |
+| `/boombox ik list\|clear` / `ik remove <chain>` | Inspect or edit IK targets. |
+| `/boombox import vmd <file> [all\|camera\|motion\|morph]` | Import a `.vmd` from `boombox/vmd/` (camera, morph and/or bone keys). |
+| `/boombox sequence add <project> <start> [speed] [on\|off]` | Embed a saved project as a nested subsequence (camera override on/off). |
+| `/boombox sequence list\|clear` / `sequence remove <index>` | Inspect or edit nested subsequences. |
+| `/boombox world record start <name>` / `world record stop` | Record client-observed entity transforms and block changes at 20 Hz and save/attach a world clip. |
+| `/boombox world use <name>` / `world clear` | Attach an existing saved world clip to the project or detach it. |
+| `/boombox world list\|status` | List saved world clips or show recording/replay state. |
+| `/boombox focus add <time> <distance> <range> <blur> [easing]` | Add a depth-of-field focus key (blocks, in-focus half-width, blur px at 1080p). |
+| `/boombox focus list\|clear` / `focus remove <index>` | Inspect or edit focus keys. |
+| `/boombox time scale <0.1..4.0>` / `time show` | Project time dilation for preview and export (audio tempo follows). |
+| `/boombox queue add <project>` / `queue list\|clear` | Manage the batch render queue of saved projects. |
+| `/boombox queue start [fps]` | Render queued projects sequentially, restoring the pre-queue project afterwards. |
+| `/boombox status` | Show project, cameras, shot/subtitle/marker/audio state, playback state and Celerant avatar info. |
 
-Easing values: `linear`, `ease_in`, `ease_out`, `ease_in_out`, `step`.
+Easing values: `linear`, `ease_in`, `ease_out`, `ease_in_out`, `step`, `sine_in_out`, `expo_in_out`, `back_out`,
+`bounce_out`, `elastic_out`.
+
+Follow, look-at and shake target the active recording camera. `camera follow` and `camera lookat` default to the acting
+player's world position and can target a live entity UUID, nearest entity or entity type (`camera target ...`);
+`camera lookatworld` uses a fixed world point. Damping is deterministic when previewed/exported from the start because
+the rig state resets on playback start, seek and export; pure project sampling remains stateless. The `impact` shake
+mode decays from each shot's start (or timeline time 0 for the main camera when there are no shots). `pose lookat`
+aims the avatar's neck/head toward the sampled camera position, while `ik set` solves hand/foot chains toward world
+coordinates. VMD and audio paths are resolved under `<gameDir>/boombox/vmd` and `boombox/audio`; absolute paths and
+`..` traversal are rejected.
 
 ## Editor UI shortcuts
 
@@ -177,15 +346,19 @@ Inside the editor (when no inspector text field is focused):
 | `Space` | Play/pause editor preview. |
 | `Left` / `Right` | Step playhead by 0.1s (`Shift` = 1s). |
 | `Home` / `End` | Jump playhead to 0 / project duration. |
-| `K` | Add a camera key at the playhead from your current player view. |
+| `K` | Add a camera key on the selected camera at the playhead from your current player view. |
 | `E` | Add an expression key at the playhead. |
-| `Delete` / `Backspace` | Delete the selected key. |
+| `Delete` / `Backspace` | Delete the selected key or shot. |
 | `Enter` | Apply inspector field edits. |
 | `Ctrl+S` | Save the project under the name/FPS fields. |
+| `Ctrl+Z` / `Ctrl+Y` (or `Ctrl+Shift+Z`) | Undo / redo project edits. |
+| `G` | Toggle rule-of-thirds and safe-area guides over the world preview. |
 
-The editor also has toolbar buttons for Play/Pause, Stop, Loop, `+ Cam`, `+ Expr`, Del, zoom `-`/`+`, Fit, Save,
-New, Open (project browser) and Export. The inspector's **Use View** button overwrites the selected camera key's
-pose with your current player view.
+The editor also has toolbar buttons for Play/Pause, Stop, Loop, `+ Cam`, `+ Expr`, `+ Shot`, `Cam: <name>` (cycle
+editing camera), Del, zoom `-`/`+`, Fit, Save, New, Open (project browser) and Export. The inspector's **Use View**
+button overwrites the selected camera key's pose with your current player view. The SHOT track shows clips and blend
+labels; click a clip to edit its camera, start, end and blend in the inspector. Timed expression keys are drawn as
+bars on the EXPR track; markers are drawn as pink ticks on the ruler.
 
 ## Project JSON
 
@@ -193,22 +366,103 @@ Projects are stored under `<gameDir>/boombox/projects/<name>.json`:
 
 ```json
 {
-  "name": "shot1",
+  "name": "shortfilm",
   "fps": 60.0,
+  "timeScale": 1.0,
+  "cameraGaze": 0.8,
   "avatarPath": "/path/to/avatar.vrm",
   "avatarScale": 1.0,
+  "worldClip": "scene_take1",
   "cameraKeys": [
     {"time": 0.0, "x": 0.0, "y": 65.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "fov": 70.0, "easing": "ease_in_out"}
   ],
+  "cameraModifiers": {
+    "follow": {"target": "player", "damping": 0.25, "x": 0.0, "y": 0.0, "z": -4.0, "weight": 1.0},
+    "lookAt": {"anchored": true, "target": "nearest:24", "damping": 0.2, "x": 0.0, "y": 1.6, "z": 0.0, "weight": 0.7},
+    "shake": {"mode": "handheld", "positionAmplitude": 0.08, "rotationDegrees": 1.5, "frequency": 1.2, "seed": 3}
+  },
+  "cameras": [
+    {"name": "close", "keys": [
+      {"time": 3.0, "x": 2.0, "y": 65.0, "z": 2.0, "yaw": 45.0, "pitch": 5.0, "roll": 0.0, "fov": 50.0, "easing": "linear"}
+    ]}
+  ],
+  "shots": [
+    {"camera": "main", "start": 0.0, "end": 3.0, "blendIn": 0.0, "blendEasing": "ease_in_out"},
+    {"camera": "close", "start": 3.0, "end": 6.0, "blendIn": 1.0, "blendEasing": "ease_in_out"}
+  ],
   "expressionKeys": [
-    {"time": 1.0, "name": "happy", "weight": 1.0}
-  ]
+    {"time": 0.0, "name": "happy", "weight": 0.8},
+    {"time": 0.5, "name": "blink", "weight": 1.0, "duration": 0.25, "fadeIn": 0.05, "fadeOut": 0.08}
+  ],
+  "poseKeys": [
+    {"time": 0.5, "preset": "wave", "weight": 1.0, "duration": 2.0, "fadeIn": 0.2, "fadeOut": 0.3},
+    {"time": 3.0, "preset": "custom", "weight": 0.6, "duration": 1.0,
+     "bones": {"rightUpperArm": [-1.1, 0.0, 0.35], "head": [0.0, 0.2, 0.0]},
+     "translations": {"hips": [0.0, 0.05, 0.0]}}
+  ],
+  "focusKeys": [
+    {"time": 0.0, "distance": 14.0, "range": 3.0, "blur": 0.0, "easing": "linear"},
+    {"time": 3.0, "distance": 9.0, "range": 1.2, "blur": 6.0, "easing": "ease_in_out"}
+  ],
+  "ragdollKeys": [
+    {"time": 4.0, "duration": 1.5, "weight": 1.0, "impulseX": 0.2, "impulseY": 0.0, "impulseZ": -0.6, "seed": 7}
+  ],
+  "ikTargets": [
+    {"chain": "rightHand", "x": 11.2, "y": 66.4, "z": 6.0, "weight": 0.8}
+  ],
+  "subsequences": [
+    {"name": "intro", "start": 0.0, "speed": 1.0, "camera": true,
+     "project": {"name": "intro_cut", "cameraKeys": [], "expressionKeys": []}}
+  ],
+  "subtitles": [
+    {"start": 0.5, "end": 2.5, "text": "Hello, VRM!", "position": "bottom"}
+  ],
+  "markers": [
+    {"time": 3.0, "label": "cut", "message": "Close-up shot"}
+  ],
+  "audio": {"file": "theme.wav", "startOffset": 0.0, "volume": 0.8, "duration": 6.0},
+  "render": {
+    "aspect": "16:9", "fit": "crop", "width": 1920, "height": 1080, "supersample": 2,
+    "crf": 18, "preset": "medium", "rangeStart": 0.0, "rangeEnd": 0.0,
+    "brightness": 0.0, "contrast": 1.0, "saturation": 1.0, "gamma": 1.0,
+    "vignette": 0.25, "grain": 3.0, "fadeIn": 0.4, "fadeOut": 0.6, "burnSubtitles": true,
+    "antiAliasing": true, "ambientOcclusion": 0.3, "rayTracing": 0.2, "freezeWorld": false
+  }
 }
 ```
 
-Times are seconds. The latest expression key at or before the current time wins; a blank `name` or `weight` 0
-clears it. `roll` and arbitrary `fov` values can be edited directly in the JSON or in the editor inspector. Celerant
-supports one active expression at a time, so overlapping expression keys behave as a latest-key-wins track.
+Times are seconds. The root `cameraKeys` / `expressionKeys` / `cameraModifiers` fields describe the `main` camera, so
+1.0 projects load unchanged; extra cameras live in `cameras`. `shots` is sorted by start time; `blendIn > 0` samples
+the previous shot's camera and the active camera during the first `blendIn` seconds and blends their transforms with
+`blendEasing`. With no `shots`, the `main` camera drives the whole timeline.
+
+Legacy expression keys (no `duration`) hold from their start time and the latest one at or before the current time is
+the baseline; a blank `name` or `weight` 0 clears it. Timed keys (`duration > 0`) are active over
+`[time, time + duration]` with optional `fadeIn` / `fadeOut` and can overlap the baseline and each other. Boombox
+evaluates the full mix; Celerant's `setExpressions` hook applies all active values with VRM 1.0 override rules when
+available, otherwise the strongest active expression is applied.
+
+`poseKeys` are timed (duration > 0) weighted pose gestures using the same fade envelopes. A key without `bones` uses
+its built-in `preset` (with procedural motion for `wave`, `dance`, `cheer` and `bow`); a key with `bones` supplies
+custom humanoid Euler deltas in radians (`{ "bone": [x, y, z] }`) composed in each bone's parent-rest space, and
+optional `translations` supply per-bone local translation deltas in model units (`{ "hips": [x, y, z] }`).
+Celerant's `setPoseOverride` drives these while idle breathing/sway layers and spring-bone physics keep running.
+`worldClip` names a clip under `<gameDir>/boombox/world/<name>.json` whose entity/block tracks are replayed with the
+timeline during preview/editor/export and restored when playback ends.
+`cameraGaze` (0..1) blends the procedural head/neck aim-IK layer toward the sampled camera. `focusKeys` interpolate
+depth-of-field focus distance (blocks), in-focus half-width and blur radius (pixels at 1080p); `blur: 0` disables
+depth of field for that key. `lookAt.anchored=false` makes the look-at target an absolute world waypoint rather than
+a player-relative offset. `lookAt.target` / `follow.target` accept `player`, `entity:<uuid>`, `nearest[:radius]` and
+`type:<namespace:id>[:radius]`; optional `damping` (seconds, 0..5) gently smooths the resolved anchor. `ragdollKeys`
+add timed procedural ragdoll impulses (`impulseX/Y/Z`, `seed`). `ikTargets` hold world-space hand/foot two-bone IK
+targets (`rightHand`, `leftHand`, `rightFoot`, `leftFoot`) with a blend weight. `subsequences` embed nested projects
+with `start`, `speed` (0.1..4.0) and a `camera` override flag; nesting is capped at four levels.
+`antiAliasing`, `ambientOcclusion`, `rayTracing` and `freezeWorld` control the post effect and export freeze;
+`timeScale` (0.1..4.0) dilates preview/export time and audio tempo.
+
+Subtitles are written as `captions.ass` beside the exported frames and burned in by ffmpeg unless `burnSubtitles` is
+false. Audio paths are resolved relative to `<gameDir>/boombox/audio`; absolute paths and `..` traversal are rejected.
+`roll` and arbitrary `fov` values can be edited directly in the JSON or in the editor inspector.
 
 ## Build & test
 
@@ -216,7 +470,7 @@ Requirements: JDK 25 and Git. Client GameTests also need a graphical session wit
 software OpenGL on Linux).
 
 ```bash
-sh gradlew :common:test               # unit tests for timeline math, JSON store and export planning
+sh gradlew :common:test               # unit tests for timeline math, studio tracks, lip-sync, ffmpeg/ASS pipeline and history
 sh gradlew :fabric:build :neoforge:build   # compiles common/Fabric/NeoForge and packages mod jars
 
 # Client GameTests (launch a real Minecraft 26.3 client, create a test world and run the suite)
@@ -242,10 +496,31 @@ The client GameTests cover:
   user-selected perspective or already-hidden HUD).
 - The timeline editor screen: opening via `/boombox editor`, scrubbing camera samples, adding/retiming/deleting
   camera and expression keys, play/pause preview and cleanup on close.
+- Studio features: new command branches, extra camera tracks, follow/look-at/world-waypoint/shake rigs, shot
+  cuts/blends, subtitle and marker tracks, WAV audio bed + generated lip-sync keys, render settings, the preview
+  overlay (letterbox, subtitles, fades, marker firing), editor camera selector, `+ Shot`, shot inspector/undo-redo,
+  pose/focus/time-scale/freeze/render-AA-AO/rays commands, ragdoll/IK/VMD-import/nested-sequence/world-clip commands,
+  entity target/damping commands, world clip block-change capture + replay apply/restore, the cinematic post-effect
+  chain (FXAA + DOF + ray-marched AO + ray-marched reflections), freeze-world export, the batch render queue and
+  cleanup.
 - Roll orientation regression (nonzero roll composes with yaw/pitch instead of overwriting the view).
 - `FrameExporter` frame-count/path planning, direct PNG capture and the full `/boombox export` frame-capture
   lifecycle; ffmpeg encoding runs when `ffmpeg` is on `PATH`.
-- `CelerantBridge` graceful behavior without Celerant, plus conditional Celerant checks when the mod is present.
+- `CelerantBridge` graceful behavior without Celerant, plus a live Celerant runtime integration test when Celerant
+  and a fixture are supplied (`-PboomboxCelerantJar=... -PboomboxCelerantApiJar=... -PboomboxMcgltf*=...
+  -PboomboxCelerantFixture=...`): loads a real VRM, verifies expression mixing, manual pose override with translation
+  deltas, actual avatar `skeletonProfile()` joints, spring-bone physics enable/restore and playback cleanup. This
+  combined run is exercised on **both Fabric and NeoForge** (NeoForge `26.3.0.119` + Architectury `22.1.7`).
+
+Unit tests (48) cover timeline sampling, extended easings, multi-camera shot cuts/blends, follow/look-at/shake
+modifiers with entity targets and stateful damping, layered/faded expressions, pose blending + procedural gesture
+motion, procedural ragdoll settling/serialization, analytic two-bone IK reach + blending + avatar-specific skeleton
+profiles, VMD binary parsing (Bezier curves, bone translations, camera/morph/bone import), nested subsequence time
+remapping and depth limits, world clip entity interpolation/block state timelines/serialization and store, focus
+interpolation, world waypoint targeting, time dilation, JSON round-trips, render settings validation (including
+rays), ffmpeg command construction (supersampling, aspect fit/crop, grade, fades, subtitles, audio, atempo/time
+scale), ASS subtitle writing, WAV parsing, lip-sync generation, audio path resolution, project undo/redo history and
+`FrameExporter` planning.
 
 Celerant is optional in the dev runtime: if it is not installed, the GameTests verify the bridge's safe absence
 behavior and still exercise the camera/export/expression timeline paths. The suite exits cleanly with `halt(0)` after
@@ -271,8 +546,13 @@ python scripts/generate_brand_assets.py
 ## FAQ & troubleshooting
 
 **Does Boombox replay the world like Flashback?**
-No. It records and replays a camera/expression timeline over the live world while you act out the shot. World packet
-recording/replay is out of scope for now.
+Boombox now records and replays client-observed world state alongside the acting timeline:
+`/boombox world record start <name>` captures entity transforms (64-block radius, 20 Hz) and block changes,
+`/boombox world record stop` saves/attaches the clip, and preview/editor/export reconstruct the recorded world while
+restoring the live world when playback stops. `/boombox sequence add` supports nested subsequence timelines
+(camera/expression/pose/focus) and `render freeze on` freezes client-side world/entity/particle ticking during export.
+Raw server network packets, inventories, sounds and particles are not captured; world clips store reconstructed
+entity + block state.
 
 **Do I need Celerant?**
 No for camera recording, the editor, preview and export. You need Celerant with a loaded VRM avatar for expression
@@ -286,8 +566,9 @@ The frame sequence is kept under `boombox/exports/<shot>-<timestamp>/frames/`.
 Join a world first and stop recording/playback/export (`/boombox stop`). If another mod binds `F6`, rebind
 **Open Boombox Editor** under Options → Controls → Miscellaneous.
 
-**Where are my projects and exports?**
-Inside your Minecraft game directory: `boombox/projects/*.json` and `boombox/exports/<shot>-<time>/`.
+**Where are my projects, audio and exports?**
+Inside your Minecraft game directory: `boombox/projects/*.json`, `boombox/audio/` (audio beds and WAVs for lip-sync)
+and `boombox/exports/<shot>-<time>/` (frames, `captions.ass`, `cinematic.mp4`).
 
 **Why does my shot look wrong after editing roll?**
 Update to 1.0.0+ — earlier code overwrote yaw/pitch with roll; roll now composes correctly with yaw/pitch.
@@ -300,13 +581,42 @@ chat or pause menus during capture.
 It is a client-side mod and runs on any server (avatar/expressions are local to your client). Server-side replay is
 not required.
 
+**Do layered expressions show at the same time on my avatar?**
+Yes with the extended Celerant 1.3.1 build: `setExpressions(Map)` applies all active expressions together and
+honours VRM 1.0 `isBinary` / `overrideMouth` / `overrideBlink` / `overrideLookAt`. Older Celerant builds lack that
+hook, so Boombox falls back to the single strongest active expression. Model-specific names and VRM 0.x/1.0 vowel
+names are both supported.
+
+**Can I use non-WAV audio?**
+Yes for export and live preview: export muxes MP3/OGG/FLAC with `ffmpeg`, and live preview decodes non-WAV beds to a
+cached WAV through `ffmpeg` (WAV plays directly without `ffmpeg`). `/boombox lipsync` still requires WAV for offline
+waveform analysis.
+
 **Known limits**
 
-- No world packet recording/replay, audio capture, motion blur, or freezing world/entity animation per exported frame.
-- Celerant internals (`setExpression`, `clearExpression`, `setAvatarEnabled`) are package-private, so expression control
-  goes through reflection and is best-effort across Celerant releases.
-- Automated coverage includes unit tests and real Fabric + NeoForge client GameTests; a visual check with Celerant and
-  a specific VRM model still needs a machine with Celerant installed.
+- **Hardware ray tracing**: Minecraft's Java OpenGL raster renderer does not expose hardware RT/DXR/Vulkan RT,
+  path-traced global illumination or DLSS-style ray reconstruction. Boombox provides software screen-space
+  ray-marched effects instead: ray-marched ambient occlusion, ray-marched reflections from the depth buffer, depth
+  bokeh DOF, FXAA and temporal supersampling.
+- **World clip scope**: world replay reconstructs client-observed entity transforms and block states at 20 Hz.
+  Raw server network packets, item inventories, sounds, particles and entities outside the recorded radius/not
+  present in the client world are not recreated. `render freeze on` + nested subsequences cover deterministic local
+  capture.
+- **VMD and IK precision**: VMD bone rotations/translations and per-channel Bezier interpolation curves are imported
+  (MMD IK/dummy bones and morph groups are not). IK calibrates against Celerant's actual avatar skeleton profile;
+  without Celerant (or on older Celerant builds) it falls back to approximate humanoid proportions. Pose/gesture
+  presets are authored Euler deltas.
+- Celerant integration uses reflection so the mod stays optional; the extended hooks require the modified Celerant
+  1.3.1 API/runtime (built in `E:\ProjectStorage\Minecraft\celerant`). Live Celerant + VRM integration GameTests
+  pass on both Fabric and NeoForge (NeoForge `26.3.0.119` with Architectury `22.1.7`).
+- Follow/look-at resolve `player`, `entity:<uuid>`, `nearest[:radius]` and `type:<id>[:radius]` on the live client
+  world. Damping is exponential stateful smoothing reset on seek/playback start/export boundary; pure project sampling
+  stays stateless and deterministic.
+- Automated coverage includes 48 unit tests, Fabric + NeoForge client GameTests (including world clip block-change
+  capture, replay apply and restore), the post-effect shader/chain runtime on both loaders, gallery screenshot
+  capture, and live Celerant runtime integration on Fabric and NeoForge with the generated minimal VRM fixture
+  (including pose translations and actual skeleton profile). Visual tuning with a specific third-party VRM model and
+  Iris ShaderPack remains model-dependent.
 
 ## Contributing
 
@@ -326,6 +636,9 @@ If Boombox helps your VRM shots, starring the repository and sharing your clips 
 
 - **License:** [AGPL-3.0-only](LICENSE).
 - **Author:** singlerr / westernbear.
-- **Inspiration:** camera-path + export workflow inspired by [Flashback](https://modrinth.com/mod/flashback); built
-  for [Celerant](https://modrinth.com/mod/celerant) VRM avatars. Not affiliated with or endorsed by either project.
+- **Inspiration:** camera-path + export workflow inspired by [Flashback](https://modrinth.com/mod/flashback);
+  multi-camera, rig, expression-track and render features researched from Unreal Engine, Unity, VRoid/VRM, MMD,
+  Blender and Cascadeur (see [docs/research/tool-feature-research.md](docs/research/tool-feature-research.md)); built
+  for [Celerant](https://modrinth.com/mod/celerant) VRM avatars. Not affiliated with or endorsed by any of these
+  projects.
 - **Not an official Minecraft product.** Not approved by or associated with Mojang or Microsoft.

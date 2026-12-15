@@ -2,10 +2,14 @@ package io.github.singlerr.boombox.client;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import io.github.singlerr.boombox.CelerantBoombox;
+import io.github.singlerr.boombox.cinematic.ExpressionState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Optional reflection bridge to Celerant. The public API is read-only, so expression keys and
@@ -32,10 +36,22 @@ public final class CelerantBridge {
 
     private static Method runtimeGetInstance;
     private static Method runtimeSetExpression;
+    private static Method runtimeSetExpressions;
+    private static Method runtimeSetExpressionMix;
     private static Method runtimeClearExpression;
     private static Method runtimeSetAvatarEnabled;
     private static Method runtimeIsLocalAvatarActive;
     private static Method runtimeExpressionNames;
+    private static Method runtimeSetPoseOverride;
+    private static Method runtimeSetPoseOverrideTranslations;
+    private static Method runtimeClearPoseOverride;
+    private static Method runtimeHasPoseOverride;
+    private static Method runtimeSkeletonProfile;
+    private static Method runtimeSetSpringBoneEnabled;
+    private static Method runtimeSpringBonesEnabled;
+    private static Method runtimeLoad;
+    private static Method runtimeUnload;
+    private static Method runtimePlace;
 
     private CelerantBridge() {
     }
@@ -48,9 +64,21 @@ public final class CelerantBridge {
         localAvatar = null;
         runtimeGetInstance = null;
         runtimeSetExpression = null;
+        runtimeSetExpressions = null;
+        runtimeSetExpressionMix = null;
         runtimeClearExpression = null;
         runtimeSetAvatarEnabled = null;
         runtimeExpressionNames = null;
+        runtimeSetPoseOverride = null;
+        runtimeSetPoseOverrideTranslations = null;
+        runtimeClearPoseOverride = null;
+        runtimeHasPoseOverride = null;
+        runtimeSkeletonProfile = null;
+        runtimeSetSpringBoneEnabled = null;
+        runtimeSpringBonesEnabled = null;
+        runtimeLoad = null;
+        runtimeUnload = null;
+        runtimePlace = null;
     }
 
     public static boolean available() {
@@ -91,7 +119,33 @@ public final class CelerantBridge {
         } catch (Throwable throwable) {
             warnOnce("Celerant runtime hooks not accessible: " + throwable);
         }
+        try {
+            Class<?> runtimeClass = Class.forName("io.github.westernbear.celerant.client.VrmRuntime");
+            runtimeSetExpressions = optionalAccessible(runtimeClass, "setExpressions", Map.class);
+            runtimeSetExpressionMix = optionalAccessible(runtimeClass, "setExpressionMix", Map.class);
+            runtimeSetPoseOverride = optionalAccessible(runtimeClass, "setPoseOverride", Map.class);
+            runtimeSetPoseOverrideTranslations = optionalAccessible(runtimeClass, "setPoseOverride",
+                    Map.class, Map.class);
+            runtimeClearPoseOverride = optionalAccessible(runtimeClass, "clearPoseOverride");
+            runtimeHasPoseOverride = optionalAccessible(runtimeClass, "hasPoseOverride");
+            runtimeSkeletonProfile = optionalAccessible(runtimeClass, "skeletonProfile");
+            runtimeSetSpringBoneEnabled = optionalAccessible(runtimeClass, "setSpringBoneEnabled", boolean.class);
+            runtimeSpringBonesEnabled = optionalAccessible(runtimeClass, "springBonesEnabled");
+            runtimeLoad = optionalAccessible(runtimeClass, "load", String.class, Vec3.class);
+            runtimeUnload = optionalAccessible(runtimeClass, "unload");
+            runtimePlace = optionalAccessible(runtimeClass, "place", Vec3.class);
+        } catch (Throwable ignored) {
+            // optional cinematic hooks require the extended Celerant API
+        }
         return present;
+    }
+
+    private static Method optionalAccessible(Class<?> owner, String name, Class<?>... parameterTypes) {
+        try {
+            return accessible(owner.getDeclaredMethod(name, parameterTypes));
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static Method accessible(Method method) {
@@ -166,7 +220,183 @@ public final class CelerantBridge {
         if (name == null || name.isBlank() || weight <= 0.0F) {
             return clearExpression();
         }
+        return applySingle(runtime(), name, weight);
+    }
+
+    /**
+     * Applies an evaluated expression mix. If Celerant exposes a multi-expression hook
+     * ({@code setExpressions(Map)}) all active morphs are sent; otherwise the strongest active
+     * expression (the dominant one) is applied through the single-expression runtime API.
+     */
+    public static boolean applyExpressionState(ExpressionState state) {
+        if (state == null || state.isEmpty() || state.dominantName() == null || state.dominantWeight() <= 0.0F) {
+            return clearExpression();
+        }
         Object runtime = runtime();
+        if (runtime == null) {
+            return false;
+        }
+        Map<String, Float> values = new LinkedHashMap<>(state.values());
+        for (Method hook : new Method[]{runtimeSetExpressionMix, runtimeSetExpressions}) {
+            if (hook == null || values.isEmpty()) {
+                continue;
+            }
+            try {
+                Object result = hook.invoke(runtime, values);
+                if (result instanceof Boolean applied && applied) {
+                    return true;
+                }
+            } catch (Throwable throwable) {
+                // fall through to the single-expression path
+            }
+        }
+        return applySingle(runtime, state.dominantName(), state.dominantWeight());
+    }
+
+    /**
+     * Installs a manual humanoid pose override on Celerant. Returns false when Celerant is
+     * missing or does not expose the extended pose hook (camera/expression features still work).
+     */
+    public static boolean setPose(Map<String, float[]> eulerDeltas) {
+        return setPose(eulerDeltas, Map.of());
+    }
+
+    /** Installs pose Euler deltas plus optional per-bone local translation deltas. */
+    public static boolean setPose(Map<String, float[]> eulerDeltas, Map<String, float[]> translations) {
+        Object runtime = runtime();
+        if (runtime == null) {
+            return false;
+        }
+        try {
+            LinkedHashMap<String, float[]> boneCopy = new LinkedHashMap<>(eulerDeltas);
+            LinkedHashMap<String, float[]> translationCopy = new LinkedHashMap<>(translations);
+            if (runtimeSetPoseOverrideTranslations != null && !translationCopy.isEmpty()) {
+                Object result = runtimeSetPoseOverrideTranslations.invoke(runtime, boneCopy, translationCopy);
+                if (result instanceof Boolean applied && applied) {
+                    return true;
+                }
+            }
+            if (runtimeSetPoseOverride == null) {
+                return false;
+            }
+            Object result = runtimeSetPoseOverride.invoke(runtime, boneCopy);
+            return result instanceof Boolean applied && applied;
+        } catch (Throwable throwable) {
+            return false;
+        }
+    }
+
+    /** Actual VRM humanoid joint rest positions from Celerant, when available. */
+    @SuppressWarnings("unchecked")
+    public static Optional<Map<String, float[]>> skeletonProfile() {
+        Object runtime = runtime();
+        if (runtime == null || runtimeSkeletonProfile == null) {
+            return Optional.empty();
+        }
+        try {
+            Object result = runtimeSkeletonProfile.invoke(runtime);
+            if (result instanceof Map<?, ?> raw && !raw.isEmpty()) {
+                LinkedHashMap<String, float[]> copy = new LinkedHashMap<>();
+                for (Map.Entry<?, ?> entry : raw.entrySet()) {
+                    if (entry.getKey() instanceof String key && entry.getValue() instanceof float[] values
+                            && values.length >= 3) {
+                        copy.put(key, new float[]{values[0], values[1], values[2]});
+                    }
+                }
+                return copy.isEmpty() ? Optional.empty() : Optional.of(copy);
+            }
+        } catch (Throwable ignored) {
+            // older Celerant builds do not expose skeleton profile
+        }
+        return Optional.empty();
+    }
+
+    public static boolean clearPose() {
+        Object runtime = runtime();
+        if (runtime == null || runtimeClearPoseOverride == null) {
+            return false;
+        }
+        try {
+            Object result = runtimeClearPoseOverride.invoke(runtime);
+            return result instanceof Boolean cleared && cleared;
+        } catch (Throwable throwable) {
+            return false;
+        }
+    }
+
+    public static boolean hasPose() {
+        Object runtime = runtime();
+        if (runtime == null || runtimeHasPoseOverride == null) {
+            return false;
+        }
+        try {
+            Object result = runtimeHasPoseOverride.invoke(runtime);
+            return result instanceof Boolean active && active;
+        } catch (Throwable throwable) {
+            return false;
+        }
+    }
+
+    public static boolean setSpringBonesEnabled(boolean enabled) {
+        Object runtime = runtime();
+        if (runtime == null || runtimeSetSpringBoneEnabled == null) {
+            return false;
+        }
+        try {
+            Object result = runtimeSetSpringBoneEnabled.invoke(runtime, enabled);
+            return result instanceof Boolean changed ? changed : true;
+        } catch (Throwable throwable) {
+            return false;
+        }
+    }
+
+    public static Optional<Boolean> springBonesEnabled() {
+        Object runtime = runtime();
+        if (runtime == null || runtimeSpringBonesEnabled == null) {
+            return Optional.empty();
+        }
+        try {
+            Object result = runtimeSpringBonesEnabled.invoke(runtime);
+            return result instanceof Boolean enabled ? Optional.of(enabled) : Optional.empty();
+        } catch (Throwable throwable) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Loads a VRM through Celerant's runtime, bypassing client command registration differences
+     * between loader builds. Used by automation and the live integration GameTest.
+     */
+    public static boolean loadAvatar(String file, double x, double y, double z) {
+        Object runtime = runtime();
+        if (runtime == null || runtimeLoad == null) {
+            return false;
+        }
+        try {
+            if (runtimePlace != null) {
+                runtimePlace.invoke(runtime, new Vec3(x, y, z));
+            }
+            Object result = runtimeLoad.invoke(runtime, file, new Vec3(x, y, z));
+            return result instanceof Boolean loaded && loaded;
+        } catch (Throwable throwable) {
+            return false;
+        }
+    }
+
+    public static boolean unloadAvatar() {
+        Object runtime = runtime();
+        if (runtime == null || runtimeUnload == null) {
+            return false;
+        }
+        try {
+            Object result = runtimeUnload.invoke(runtime);
+            return result instanceof Boolean unloaded && unloaded;
+        } catch (Throwable throwable) {
+            return false;
+        }
+    }
+
+    private static boolean applySingle(Object runtime, String name, float weight) {
         if (runtime == null || runtimeSetExpression == null) {
             return false;
         }

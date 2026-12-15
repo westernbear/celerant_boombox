@@ -62,7 +62,13 @@ public final class BoomboxClient {
                 }
             }
         }
+        WorldReplay.tickRecording(client);
         CONTROLLER.tick(client);
+    }
+
+    /** True while an export with {@code render freeze on} is capturing frames. */
+    public static boolean shouldFreezeWorld() {
+        return CONTROLLER.isExporting() && CONTROLLER.project().renderSettings().freezeWorld();
     }
 
     public static CameraSample cameraSample() {

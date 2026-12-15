@@ -5,6 +5,9 @@
   "minVersion": "0.8",
   "client": [
     "CameraMixin",
+    "ClientLevelMixin",
+    "GameRendererMixin",
+    "HudMixin",
     "MinecraftMixin"
   ],
   "mixins": [

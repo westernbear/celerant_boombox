@@ -96,4 +96,23 @@ public record CameraKeyframe(
             throw new IllegalArgumentException("Invalid string field: " + key, exception);
         }
     }
+
+    static String requiredString(JsonObject object, String key) {
+        String value = optionalString(object, key, null);
+        if (value == null) {
+            throw new IllegalArgumentException("Missing string field: " + key);
+        }
+        return value;
+    }
+
+    static boolean optionalBoolean(JsonObject object, String key, boolean fallback) {
+        if (!object.has(key) || object.get(key).isJsonNull()) {
+            return fallback;
+        }
+        try {
+            return object.get(key).getAsBoolean();
+        } catch (RuntimeException exception) {
+            throw new IllegalArgumentException("Invalid boolean field: " + key, exception);
+        }
+    }
 }

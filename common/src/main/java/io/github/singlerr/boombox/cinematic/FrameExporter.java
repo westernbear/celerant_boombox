@@ -19,8 +19,9 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.network.chat.Component;
 
 /**
- * Captures one PNG per game frame while the cinematic controller steps the timeline at a fixed
- * rate, then hands the sequence to ffmpeg when it is installed.
+ * Captures one PNG per captured frame while the cinematic controller steps the timeline at a fixed
+ * rate, then hands the sequence to ffmpeg when it is installed. Render settings can add temporal
+ * supersampling, aspect fit/crop, colour grading, fades, subtitles and an audio bed.
  */
 public final class FrameExporter {
     public static final int MAX_FRAMES = 1_000_000;
@@ -28,19 +29,32 @@ public final class FrameExporter {
 
     private final Path exportRoot;
     private final Path framesDir;
-    private final double fps;
+    private final double outputFps;
+    private final double captureFps;
+    private final int supersample;
+    private final double rangeStart;
+    private final double rangeEnd;
+    private final int outputFrames;
     private final int totalFrames;
+    private final List<String> encodeCommand;
     private final AtomicInteger completed = new AtomicInteger();
     private final AtomicBoolean encoded = new AtomicBoolean();
     private final ExecutorService writer;
     private volatile boolean finishRequested;
     private volatile boolean cancelled;
 
-    private FrameExporter(Path exportRoot, Path framesDir, double fps, int totalFrames) {
+    private FrameExporter(Path exportRoot, Path framesDir, double outputFps, int supersample,
+            double rangeStart, double rangeEnd, int outputFrames, int totalFrames, List<String> encodeCommand) {
         this.exportRoot = exportRoot;
         this.framesDir = framesDir;
-        this.fps = fps;
+        this.outputFps = outputFps;
+        this.supersample = supersample;
+        this.captureFps = outputFps * supersample;
+        this.rangeStart = rangeStart;
+        this.rangeEnd = rangeEnd;
+        this.outputFrames = outputFrames;
         this.totalFrames = totalFrames;
+        this.encodeCommand = encodeCommand;
         this.writer = Executors.newSingleThreadExecutor(task -> {
             Thread thread = new Thread(task, "Boombox frame writer");
             thread.setDaemon(true);
@@ -53,10 +67,33 @@ public final class FrameExporter {
         if (!Double.isFinite(fps) || fps < CinematicProject.MIN_FPS || fps > CinematicProject.MAX_FPS) {
             throw new IOException("Export fps must be within 1..240");
         }
-        if (project.cameraKeys().size() < 2 || project.duration() <= 0.0) {
+        int cameraKeys = 0;
+        for (CameraTrack track : project.cameras()) {
+            cameraKeys += track.keys().size();
+        }
+        if (cameraKeys < 2 || project.duration() <= 0.0 || !project.hasCameraContent()) {
             throw new IOException("Project needs at least two camera keys before export");
         }
-        int frames = frameCount(project.duration(), fps);
+        RenderSettings render = project.renderSettings();
+        double duration = project.duration();
+        double rangeStart = render.rangeStart();
+        double rangeEnd = render.resolvedRangeEnd(duration);
+        if (rangeStart >= duration - 1e-9) {
+            throw new IOException("Export range starts after the project ends (" + rangeStart + "s >= "
+                    + String.format(Locale.ROOT, "%.2fs", duration) + ")");
+        }
+        if (rangeEnd - rangeStart <= 1e-6) {
+            throw new IOException("Export range is empty");
+        }
+        int supersample = render.supersample();
+        double timeScale = project.timeScale();
+        int frames = frameCount((rangeEnd - rangeStart) / timeScale, fps);
+        if ((long) frames * supersample > MAX_FRAMES) {
+            throw new IOException("Export would need " + ((long) frames * supersample)
+                    + " captured frames (max " + MAX_FRAMES + ")");
+        }
+        int capturedFrames = frames * supersample;
+
         Path base = gameDirectory.resolve("boombox").resolve("exports");
         String stem = (ProjectStore.isValidName(project.name()) ? project.name() : "shot")
                 + "-" + STAMP.format(LocalDateTime.now());
@@ -67,7 +104,32 @@ public final class FrameExporter {
         }
         Path framesDir = root.resolve("frames");
         Files.createDirectories(framesDir);
-        return new FrameExporter(root, framesDir, fps, frames);
+
+        Path output = root.resolve("cinematic.mp4");
+        Path audioFile = null;
+        if (project.audioTrack() != null) {
+            try {
+                Path candidate = ProjectStore.resolveAudioPath(gameDirectory, project.audioTrack().file());
+                if (Files.isRegularFile(candidate)) {
+                    audioFile = candidate;
+                } else {
+                    CelerantBoombox.LOGGER.warn("[Boombox] Audio file not found, exporting without audio: {}",
+                            candidate);
+                }
+            } catch (IOException exception) {
+                CelerantBoombox.LOGGER.warn("[Boombox] Invalid audio path, exporting without audio: {}",
+                        exception.getMessage());
+            }
+        }
+        boolean hasSubtitles = !project.subtitles().isEmpty();
+        if (hasSubtitles) {
+            int playResX = render.effectiveWidth() > 0 ? render.effectiveWidth() : 1920;
+            int playResY = render.effectiveHeight() > 0 ? render.effectiveHeight() : 1080;
+            SubtitleWriter.write(project, root.resolve("captions.ass"), playResX, playResY);
+        }
+        List<String> command = FfmpegCommandBuilder.build(project, fps, framesDir, output, audioFile, hasSubtitles);
+        return new FrameExporter(root, framesDir, fps, supersample, rangeStart, rangeEnd,
+                frames, capturedFrames, command);
     }
 
     public static int frameCount(double duration, double fps) throws IOException {
@@ -79,6 +141,18 @@ public final class FrameExporter {
             throw new IOException("Export would need " + (long) total + " frames (max " + MAX_FRAMES + ")");
         }
         return (int) total;
+    }
+
+    public static int frameCount(double duration, double fps, int supersample) throws IOException {
+        if (supersample < 1 || supersample > 8) {
+            throw new IOException("Supersample must be within 1..8");
+        }
+        int frames = frameCount(duration, fps);
+        if ((long) frames * supersample > MAX_FRAMES) {
+            throw new IOException("Export would need " + ((long) frames * supersample)
+                    + " captured frames (max " + MAX_FRAMES + ")");
+        }
+        return frames * supersample;
     }
 
     public static String frameFileName(int index) {
@@ -93,10 +167,40 @@ public final class FrameExporter {
         return framesDir;
     }
 
+    /** Total captured PNG frames (output frames multiplied by the supersample factor). */
     public int totalFrames() {
         return totalFrames;
     }
 
+    public int outputFrames() {
+        return outputFrames;
+    }
+
+    public int supersample() {
+        return supersample;
+    }
+
+    public double outputFps() {
+        return outputFps;
+    }
+
+    public double captureFps() {
+        return captureFps;
+    }
+
+    public double rangeStart() {
+        return rangeStart;
+    }
+
+    public double rangeEnd() {
+        return rangeEnd;
+    }
+
+    public List<String> encodeCommand() {
+        return encodeCommand;
+    }
+
+    /** Legacy 1.0 ffmpeg command kept for API compatibility and simple frame-sequence encodes. */
     public static List<String> ffmpegCommand(double fps, Path framesDir, Path output) {
         String rate = fps == Math.rint(fps)
                 ? Long.toString((long) fps)
@@ -111,7 +215,7 @@ public final class FrameExporter {
                 output.toString());
     }
 
-    /** Requests a screenshot of the current frame; the index is the zero-based frame number. */
+    /** Requests a screenshot of the current frame; the index is the zero-based captured frame number. */
     public void capture(Minecraft client, int index) {
         if (cancelled) {
             return;
@@ -184,7 +288,8 @@ public final class FrameExporter {
         Path output = exportRoot.resolve("cinematic.mp4");
         String result;
         try {
-            Process process = new ProcessBuilder(ffmpegCommand(fps, framesDir, output))
+            Process process = new ProcessBuilder(encodeCommand)
+                    .directory(exportRoot.toFile())
                     .redirectErrorStream(true)
                     .start();
             process.getInputStream().readAllBytes();

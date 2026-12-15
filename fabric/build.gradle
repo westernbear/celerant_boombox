@@ -24,8 +24,39 @@ configurations {
     }
 }
 
+repositories {
+    if (providers.gradleProperty('boomboxCelerantJar').isPresent()
+            && providers.gradleProperty('boomboxCelerantApiJar').isPresent()) {
+        maven {
+            name = 'Modrinth'
+            url = uri('https://api.modrinth.com/maven')
+            content { includeGroup 'maven.modrinth' }
+        }
+        maven {
+            name = 'CaffeineMC'
+            url = uri('https://maven.caffeinemc.net/releases')
+            content { includeGroup 'net.caffeinemc' }
+        }
+    }
+}
+
 dependencies {
     implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+    // Optional local Celerant integration run:
+    //   -PboomboxCelerantJar=... -PboomboxCelerantApiJar=... -PboomboxMcgltfApi=... -PboomboxMcgltfCommon=... -PboomboxMcgltfFabric=...
+    if (providers.gradleProperty('boomboxCelerantJar').isPresent()
+            && providers.gradleProperty('boomboxCelerantApiJar').isPresent()) {
+        runtimeOnly files(providers.gradleProperty('boomboxCelerantJar').get())
+        runtimeOnly files(providers.gradleProperty('boomboxCelerantApiJar').get())
+        runtimeOnly files(providers.gradleProperty('boomboxMcgltfApi').get())
+        runtimeOnly files(providers.gradleProperty('boomboxMcgltfCommon').get())
+        runtimeOnly files(providers.gradleProperty('boomboxMcgltfFabric').get())
+        runtimeOnly "maven.modrinth:iris:1.12.3+26.3-fabric"
+        runtimeOnly "net.caffeinemc:sodium-fabric:0.9.4+mc26.3"
+        runtimeOnly("maven.modrinth:oneconfig:bLwmVvHA") { transitive = false }
+        runtimeOnly "maven.modrinth:eHe8QhtD:m4uSNYKb"
+        runtimeOnly "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
+    }
 
     // Fabric API. This is technically optional, but you probably want it anyway.
     implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
@@ -99,5 +130,8 @@ configurations {
 tasks.matching { it.name == 'runClientGameTest' }.configureEach {
     if (project.hasProperty('boomboxGalleryDir')) {
         systemProperty 'celerant_boombox.galleryDir', project.property('boomboxGalleryDir').toString()
+    }
+    if (project.hasProperty('boomboxCelerantFixture')) {
+        systemProperty 'celerant_boombox.celerantFixture', project.property('boomboxCelerantFixture').toString()
     }
 }

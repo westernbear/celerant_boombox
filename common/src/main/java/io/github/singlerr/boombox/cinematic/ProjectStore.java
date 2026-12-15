@@ -32,6 +32,45 @@ public final class ProjectStore {
         return gameDirectory.resolve("boombox").resolve("projects");
     }
 
+    public static Path audioDir(Path gameDirectory) {
+        return gameDirectory.resolve("boombox").resolve("audio");
+    }
+
+    /**
+     * Resolves a project audio file name relative to {@code <gameDir>/boombox/audio}. Absolute
+     * paths and traversal outside the audio directory are rejected.
+     */
+    public static Path resolveAudioPath(Path gameDirectory, String file) throws IOException {
+        if (file == null || file.isBlank()) {
+            throw new IOException("Audio file is required");
+        }
+        String normalizedName = file.replace('\\', '/');
+        if (normalizedName.startsWith("/") || normalizedName.matches("^[A-Za-z]:/.*")) {
+            throw new IOException("Audio path must be relative to boombox/audio: " + file);
+        }
+        Path base = audioDir(gameDirectory).toAbsolutePath().normalize();
+        Path path;
+        try {
+            path = base.resolve(normalizedName).normalize();
+        } catch (RuntimeException exception) {
+            throw new IOException("Invalid audio path: " + file, exception);
+        }
+        if (!path.startsWith(base)) {
+            throw new IOException("Audio path escapes boombox/audio: " + file);
+        }
+        return path;
+    }
+
+    /** Converts a path chosen by the user into a normalized boombox/audio-relative name. */
+    public static String relativizeAudioFile(Path gameDirectory, Path chosen) throws IOException {
+        Path base = audioDir(gameDirectory).toAbsolutePath().normalize();
+        Path absolute = chosen.toAbsolutePath().normalize();
+        if (!absolute.startsWith(base)) {
+            throw new IOException("Audio files must live under " + base);
+        }
+        return base.relativize(absolute).toString().replace('\\', '/');
+    }
+
     public static Path pathFor(Path gameDirectory, String name) throws IOException {
         if (!isValidName(name)) {
             throw new IOException("Invalid project name (use 1-64 letters, digits, '_' or '-'): " + name);

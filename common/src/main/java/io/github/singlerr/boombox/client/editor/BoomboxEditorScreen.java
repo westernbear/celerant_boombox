@@ -11,7 +11,10 @@ import io.github.singlerr.boombox.cinematic.CameraSample;
 import io.github.singlerr.boombox.cinematic.CinematicProject;
 import io.github.singlerr.boombox.cinematic.Easing;
 import io.github.singlerr.boombox.cinematic.ExpressionKeyframe;
+import io.github.singlerr.boombox.cinematic.Marker;
+import io.github.singlerr.boombox.cinematic.ProjectHistory;
 import io.github.singlerr.boombox.cinematic.ProjectStore;
+import io.github.singlerr.boombox.cinematic.Shot;
 import io.github.singlerr.boombox.client.BoomboxClient;
 import io.github.singlerr.boombox.client.CelerantBridge;
 import io.github.singlerr.boombox.client.CinematicController;
@@ -32,7 +35,8 @@ import net.minecraft.network.chat.Component;
 public final class BoomboxEditorScreen extends Screen {
     public enum Track {
         CAMERA,
-        EXPRESSION
+        EXPRESSION,
+        SHOT
     }
 
     public record Selection(Track track, int index) {
@@ -62,8 +66,11 @@ public final class BoomboxEditorScreen extends Screen {
 
     private static final int TOP_BAR_HEIGHT = 26;
     private static final int ROW_HEIGHT = 20;
-    private static final int TRACK_HEIGHT = 36;
+    private static final int TRACK_HEIGHT = 32;
+    private static final int SHOT_TRACK_HEIGHT = 22;
     private static final int RULER_HEIGHT = 16;
+    private static final int COLOR_SHOT = 0xFF7BD88F;
+    private static final int COLOR_SHOT_SELECTED = 0xFFB8FFC6;
 
     private static final double MIN_VISIBLE_DURATION = 0.25;
     private static final double MAX_VISIBLE_DURATION = 120.0;
@@ -99,13 +106,22 @@ public final class BoomboxEditorScreen extends Screen {
     private EditBox fieldExprTime;
     private EditBox fieldExprName;
     private EditBox fieldExprWeight;
+    private EditBox fieldShotCamera;
+    private EditBox fieldShotStart;
+    private EditBox fieldShotEnd;
+    private EditBox fieldShotBlend;
 
     private Button playButton;
     private Button loopButton;
     private Button easingButton;
+    private Button cameraButton;
     private int toolbarEndX;
+    private String editingCamera = CinematicProject.MAIN_CAMERA;
+    private boolean showGuides;
+    private final ProjectHistory history = new ProjectHistory();
 
     private DragMode dragMode = DragMode.NONE;
+    private boolean dragUndoPushed;
     private double dragStartX;
     private double dragStartViewStart;
     private boolean hudHiddenByUs;
@@ -150,9 +166,14 @@ public final class BoomboxEditorScreen extends Screen {
         fieldExprTime = null;
         fieldExprName = null;
         fieldExprWeight = null;
+        fieldShotCamera = null;
+        fieldShotStart = null;
+        fieldShotEnd = null;
+        fieldShotBlend = null;
         playButton = null;
         loopButton = null;
         easingButton = null;
+        cameraButton = null;
         toolbarEndX = 0;
 
         if (showProjects) {
@@ -295,6 +316,14 @@ public final class BoomboxEditorScreen extends Screen {
         x += 22;
         button("Fit", x, y, 28, h, b -> fitTimeline());
         x += 32;
+        button("+ Shot", x, y, 46, h, b -> addShotAtPlayhead());
+        x += 50;
+        String camLabel = "Cam: " + editingCamera;
+        if (camLabel.length() > 18) {
+            camLabel = camLabel.substring(0, 15) + "...";
+        }
+        cameraButton = button(camLabel, x, y, 64, h, b -> cycleCamera());
+        x += 68;
         toolbarEndX = x;
     }
 
@@ -307,7 +336,7 @@ public final class BoomboxEditorScreen extends Screen {
         int rx = inspectorRightFieldX();
         int fw = inspectorFieldW();
         if (selectionTrack == Track.CAMERA) {
-            CameraKeyframe key = controller.project().cameraKeys().get(selectionIndex);
+            CameraKeyframe key = cameraKeysForEditing().get(selectionIndex);
             fieldTime = addField(lx, fieldsY, fw, formatNumber(key.time()), "t");
             fieldFov = addField(rx, fieldsY, fw, formatNumber(key.fov()), "fov");
             fieldX = addField(lx, fieldsY + ROW_HEIGHT, fw, formatNumber(key.x()), "x");
@@ -324,7 +353,7 @@ public final class BoomboxEditorScreen extends Screen {
             int half = (contentW - 4) / 2;
             button("Apply", contentX, buttonsY + 20, half, 16, b -> applyInspector());
             button("Use View", contentX + half + 4, buttonsY + 20, contentW - half - 4, 16, b -> poseFromView());
-        } else {
+        } else if (selectionTrack == Track.EXPRESSION) {
             ExpressionKeyframe key = controller.project().expressionKeys().get(selectionIndex);
             fieldExprTime = addField(lx, fieldsY, fw, formatNumber(key.time()), "t");
             fieldExprWeight = addField(rx, fieldsY, fw, formatNumber(key.weight()), "weight");
@@ -336,6 +365,17 @@ public final class BoomboxEditorScreen extends Screen {
             int half = (contentW - 4) / 2;
             button("Clear", contentX, buttonsY, half, 16, b -> clearExpressionSelection());
             button("Apply", contentX + half + 4, buttonsY, contentW - half - 4, 16, b -> applyInspector());
+        } else {
+            Shot shot = project().shots().get(selectionIndex);
+            fieldShotCamera = addField(inspectorContentX() + 16, fieldsY,
+                    inspectorContentW() - 16, shot.camera(), "camera");
+            fieldShotStart = addField(lx, fieldsY + ROW_HEIGHT, fw, formatNumber(shot.start()), "s");
+            fieldShotEnd = addField(rx, fieldsY + ROW_HEIGHT, fw, formatNumber(shot.end()), "e");
+            fieldShotBlend = addField(lx, fieldsY + ROW_HEIGHT * 2, fw, formatNumber(shot.blendIn()), "bl");
+            int contentX = inspectorContentX();
+            int contentW = inspectorContentW();
+            int buttonsY = fieldsY + ROW_HEIGHT * 3 + 4;
+            button("Apply", contentX, buttonsY, contentW, 16, b -> applyInspector());
         }
     }
 
@@ -381,14 +421,51 @@ public final class BoomboxEditorScreen extends Screen {
         return controller.project();
     }
 
+    private List<CameraKeyframe> cameraKeysForEditing() {
+        return project().requireCamera(editingCamera).keys();
+    }
+
+    public String editingCamera() {
+        return editingCamera;
+    }
+
+    public void setEditingCamera(String cameraName) {
+        project().requireCamera(cameraName);
+        if (!cameraName.equals(editingCamera)) {
+            editingCamera = cameraName;
+            clearSelection();
+        }
+        if (cameraButton != null) {
+            String label = "Cam: " + editingCamera;
+            if (label.length() > 18) {
+                label = label.substring(0, 15) + "...";
+            }
+            cameraButton.setMessage(Component.literal(label));
+        }
+        requestRebuild();
+    }
+
+    private void cycleCamera() {
+        List<String> names = project().cameraNames();
+        if (names.isEmpty()) {
+            return;
+        }
+        int current = names.indexOf(editingCamera);
+        String next = names.get((current + 1) % names.size());
+        setEditingCamera(next);
+        statusMessage = "Editing camera: " + next;
+    }
+
     private boolean hasSelection() {
         if (selectionTrack == null || selectionIndex < 0) {
             return false;
         }
         CinematicProject project = project();
-        return selectionTrack == Track.CAMERA
-                ? selectionIndex < project.cameraKeys().size()
-                : selectionIndex < project.expressionKeys().size();
+        return switch (selectionTrack) {
+            case CAMERA -> selectionIndex < cameraKeysForEditing().size();
+            case EXPRESSION -> selectionIndex < project.expressionKeys().size();
+            case SHOT -> selectionIndex < project.shots().size();
+        };
     }
 
     private void clearSelection() {
@@ -405,7 +482,12 @@ public final class BoomboxEditorScreen extends Screen {
             clearSelection();
             return;
         }
-        int size = track == Track.CAMERA ? project().cameraKeys().size() : project().expressionKeys().size();
+        CinematicProject project = project();
+        int size = switch (track) {
+            case CAMERA -> cameraKeysForEditing().size();
+            case EXPRESSION -> project.expressionKeys().size();
+            case SHOT -> project.shots().size();
+        };
         if (index >= size) {
             clearSelection();
             return;
@@ -413,6 +495,43 @@ public final class BoomboxEditorScreen extends Screen {
         selectionTrack = track;
         selectionIndex = index;
         requestRebuild();
+    }
+
+    private void pushUndo() {
+        history.push(project());
+    }
+
+    private void restoreSnapshot(CinematicProject restored) {
+        controller.replaceProject(restored);
+        if (project().camera(editingCamera) == null) {
+            editingCamera = CinematicProject.MAIN_CAMERA;
+        }
+        clearSelection();
+        controller.editorScrub(playhead);
+    }
+
+    public boolean undo() {
+        CinematicProject restored = history.undo(project());
+        if (restored == null) {
+            statusMessage = "Nothing to undo";
+            return false;
+        }
+        restoreSnapshot(restored);
+        statusMessage = "Undo";
+        requestRebuild();
+        return true;
+    }
+
+    public boolean redo() {
+        CinematicProject restored = history.redo(project());
+        if (restored == null) {
+            statusMessage = "Nothing to redo";
+            return false;
+        }
+        restoreSnapshot(restored);
+        statusMessage = "Redo";
+        requestRebuild();
+        return true;
     }
 
     public double playheadTime() {
@@ -488,32 +607,51 @@ public final class BoomboxEditorScreen extends Screen {
             return false;
         }
         pauseEditorPlaybackAtPlayhead();
+        pushUndo();
         double time = roundTime(Math.max(0.0, playhead));
         CameraKeyframe key = new CameraKeyframe(time, live.x(), live.y(), live.z(),
                 live.yaw(), live.pitch(), 0.0F, live.fov(), Easing.LINEAR);
         CinematicProject project = project();
-        project.addCameraKey(key);
-        int index = identityIndex(project, key);
+        project.addCameraKey(editingCamera, key);
+        int index = identityIndex(cameraKeysForEditing(), key);
         selectionTrack = Track.CAMERA;
         selectionIndex = index;
         controller.editorScrub(playhead);
-        statusMessage = String.format(Locale.ROOT, "Added camera key at %.2fs", time);
+        statusMessage = String.format(Locale.ROOT, "Added camera key at %.2fs (%s)", time, editingCamera);
         requestRebuild();
         return true;
     }
 
     public boolean addExpressionKeyAtPlayhead() {
         pauseEditorPlaybackAtPlayhead();
+        pushUndo();
         double time = roundTime(Math.max(0.0, playhead));
         String name = defaultExpressionName();
         ExpressionKeyframe key = new ExpressionKeyframe(time, name, 1.0F);
         CinematicProject project = project();
         project.addExpressionKey(key);
-        int index = identityIndex(project, key);
+        int index = identityIndexExpr(project, key);
         selectionTrack = Track.EXPRESSION;
         selectionIndex = index;
         controller.editorScrub(playhead);
         statusMessage = String.format(Locale.ROOT, "Added expression key at %.2fs", time);
+        requestRebuild();
+        return true;
+    }
+
+    /** Adds a two-second shot for the currently edited camera starting at the playhead. */
+    public boolean addShotAtPlayhead() {
+        pauseEditorPlaybackAtPlayhead();
+        pushUndo();
+        double start = roundTime(Math.max(0.0, playhead));
+        double end = start + 2.0;
+        Shot shot = new Shot(editingCamera, start, end, 0.0);
+        CinematicProject project = project();
+        project.addShot(shot);
+        selectionTrack = Track.SHOT;
+        selectionIndex = identityIndexShot(project, shot);
+        controller.editorScrub(playhead);
+        statusMessage = String.format(Locale.ROOT, "Added shot on %s at %.2f-%.2fs", editingCamera, start, end);
         requestRebuild();
         return true;
     }
@@ -541,15 +679,20 @@ public final class BoomboxEditorScreen extends Screen {
             statusMessage = "Select a key first";
             return false;
         }
+        pauseEditorPlaybackAtPlayhead();
+        pushUndo();
+        Track removedTrack = selectionTrack;
         CinematicProject project = project();
         if (selectionTrack == Track.CAMERA) {
-            project.removeCameraKey(selectionIndex);
-        } else {
+            project.removeCameraKey(editingCamera, selectionIndex);
+        } else if (selectionTrack == Track.EXPRESSION) {
             project.removeExpressionKey(selectionIndex);
+        } else {
+            project.removeShot(selectionIndex);
         }
         clearSelection();
         controller.editorScrub(playhead);
-        statusMessage = "Deleted key";
+        statusMessage = "Deleted " + removedTrack.name().toLowerCase(Locale.ROOT);
         requestRebuild();
         return true;
     }
@@ -562,14 +705,14 @@ public final class BoomboxEditorScreen extends Screen {
         double time = roundTime(Math.max(0.0, newTime));
         CinematicProject project = project();
         if (selectionTrack == Track.CAMERA) {
-            CameraKeyframe current = project.cameraKeys().get(selectionIndex);
-            int index = project.replaceCameraKey(selectionIndex, current.withTime(time));
+            CameraKeyframe current = cameraKeysForEditing().get(selectionIndex);
+            int index = project.replaceCameraKey(editingCamera, selectionIndex, current.withTime(time));
             selectionTrack = Track.CAMERA;
             selectionIndex = index;
             if (fieldTime != null) {
                 fieldTime.setValue(formatNumber(time));
             }
-        } else {
+        } else if (selectionTrack == Track.EXPRESSION) {
             ExpressionKeyframe current = project.expressionKeys().get(selectionIndex);
             int index = project.replaceExpressionKey(selectionIndex, current.withTime(time));
             selectionTrack = Track.EXPRESSION;
@@ -577,6 +720,8 @@ public final class BoomboxEditorScreen extends Screen {
             if (fieldExprTime != null) {
                 fieldExprTime.setValue(formatNumber(time));
             }
+        } else {
+            return false;
         }
         return true;
     }
@@ -588,7 +733,7 @@ public final class BoomboxEditorScreen extends Screen {
         CinematicProject project = project();
         try {
             if (selectionTrack == Track.CAMERA) {
-                CameraKeyframe current = project.cameraKeys().get(selectionIndex);
+                CameraKeyframe current = cameraKeysForEditing().get(selectionIndex);
                 double time = parseNumber(fieldTime, "Time");
                 if (time < 0.0) {
                     throw new IllegalArgumentException("Time must be >= 0");
@@ -601,10 +746,11 @@ public final class BoomboxEditorScreen extends Screen {
                 float roll = (float) parseNumber(fieldRoll, "Roll");
                 float fov = (float) parseNumber(fieldFov, "FOV");
                 CameraKeyframe updated = new CameraKeyframe(time, x, y, z, yaw, pitch, roll, fov, current.easing());
-                int index = project.replaceCameraKey(selectionIndex, updated);
+                pushUndo();
+                int index = project.replaceCameraKey(editingCamera, selectionIndex, updated);
                 selectionTrack = Track.CAMERA;
                 selectionIndex = index;
-            } else {
+            } else if (selectionTrack == Track.EXPRESSION) {
                 double time = parseNumber(fieldExprTime, "Time");
                 if (time < 0.0) {
                     throw new IllegalArgumentException("Time must be >= 0");
@@ -612,8 +758,20 @@ public final class BoomboxEditorScreen extends Screen {
                 String name = fieldExprName == null ? "" : fieldExprName.getValue().trim();
                 float weight = (float) parseNumber(fieldExprWeight, "Weight");
                 ExpressionKeyframe updated = new ExpressionKeyframe(time, name, weight);
+                pushUndo();
                 int index = project.replaceExpressionKey(selectionIndex, updated);
                 selectionTrack = Track.EXPRESSION;
+                selectionIndex = index;
+            } else {
+                String camera = fieldShotCamera == null ? "" : fieldShotCamera.getValue().trim();
+                double start = parseNumber(fieldShotStart, "Start");
+                double end = parseNumber(fieldShotEnd, "End");
+                double blend = parseNumber(fieldShotBlend, "Blend");
+                Shot current = project.shots().get(selectionIndex);
+                Shot updated = new Shot(camera, start, end, blend, current.blendEasing());
+                pushUndo();
+                int index = project.replaceShot(selectionIndex, updated);
+                selectionTrack = Track.SHOT;
                 selectionIndex = index;
             }
             statusMessage = "Applied changes";
@@ -636,11 +794,12 @@ public final class BoomboxEditorScreen extends Screen {
             return false;
         }
         CinematicProject project = project();
-        CameraKeyframe current = project.cameraKeys().get(selectionIndex);
+        CameraKeyframe current = cameraKeysForEditing().get(selectionIndex);
         CameraKeyframe updated = new CameraKeyframe(current.time(),
                 live.x(), live.y(), live.z(), live.yaw(), live.pitch(),
                 current.roll(), live.fov(), current.easing());
-        int index = project.replaceCameraKey(selectionIndex, updated);
+        pushUndo();
+        int index = project.replaceCameraKey(editingCamera, selectionIndex, updated);
         selectionTrack = Track.CAMERA;
         selectionIndex = index;
         statusMessage = "Keyframe pose copied from player view";
@@ -654,6 +813,7 @@ public final class BoomboxEditorScreen extends Screen {
         }
         CinematicProject project = project();
         ExpressionKeyframe current = project.expressionKeys().get(selectionIndex);
+        pushUndo();
         int index = project.replaceExpressionKey(selectionIndex,
                 new ExpressionKeyframe(current.time(), "", 0.0F));
         selectionTrack = Track.EXPRESSION;
@@ -667,10 +827,11 @@ public final class BoomboxEditorScreen extends Screen {
             return;
         }
         CinematicProject project = project();
-        CameraKeyframe current = project.cameraKeys().get(selectionIndex);
+        CameraKeyframe current = cameraKeysForEditing().get(selectionIndex);
         Easing[] values = Easing.values();
         Easing next = values[(current.easing().ordinal() + 1) % values.length];
-        int index = project.replaceCameraKey(selectionIndex, current.withEasing(next));
+        pushUndo();
+        int index = project.replaceCameraKey(editingCamera, selectionIndex, current.withEasing(next));
         selectionTrack = Track.CAMERA;
         selectionIndex = index;
         if (easingButton != null) {
@@ -715,6 +876,8 @@ public final class BoomboxEditorScreen extends Screen {
             playhead = 0.0;
             viewStart = 0.0;
             visibleDuration = 6.0;
+            editingCamera = CinematicProject.MAIN_CAMERA;
+            history.clear();
             clearSelection();
             controller.editorScrub(0.0);
             statusMessage = message;
@@ -747,6 +910,8 @@ public final class BoomboxEditorScreen extends Screen {
             playhead = 0.0;
             viewStart = 0.0;
             visibleDuration = 6.0;
+            editingCamera = CinematicProject.MAIN_CAMERA;
+            history.clear();
             clearSelection();
             controller.editorScrub(0.0);
             showProjects = false;
@@ -767,7 +932,11 @@ public final class BoomboxEditorScreen extends Screen {
             }
         }
         CinematicProject project = project();
-        if (project.cameraKeys().size() < 2 || project.duration() <= 0.0) {
+        int cameraKeys = 0;
+        for (var track : project.cameras()) {
+            cameraKeys += track.keys().size();
+        }
+        if (cameraKeys < 2 || project.duration() <= 0.0 || !project.hasCameraContent()) {
             statusMessage = "Need at least two camera keys before export";
             return;
         }
@@ -785,8 +954,8 @@ public final class BoomboxEditorScreen extends Screen {
     // ---- timeline view helpers ----
 
     private int timelineHeight() {
-        int preferred = height / 3 + 24;
-        return Math.max(140, Math.min(152, preferred));
+        int preferred = height * 2 / 5 + 24;
+        return Math.max(176, Math.min(208, preferred));
     }
 
     private int timelineX() {
@@ -873,6 +1042,10 @@ public final class BoomboxEditorScreen extends Screen {
         return cameraTrackY() + TRACK_HEIGHT + 4;
     }
 
+    private int shotTrackY() {
+        return exprTrackY() + TRACK_HEIGHT + 4;
+    }
+
     private int timelineFooterY() {
         return timelineY() + timelineHeight() - 12;
     }
@@ -901,12 +1074,10 @@ public final class BoomboxEditorScreen extends Screen {
 
     private Selection hitTestKey(double mouseX, double mouseY) {
         CinematicProject project = project();
-        int camMid = cameraTrackY() + TRACK_HEIGHT / 2;
-        int exprMid = exprTrackY() + TRACK_HEIGHT / 2;
         if (mouseY >= cameraTrackY() && mouseY <= cameraTrackY() + TRACK_HEIGHT) {
             Selection best = null;
             double bestDistance = 8.0;
-            List<CameraKeyframe> keys = project.cameraKeys();
+            List<CameraKeyframe> keys = cameraKeysForEditing();
             for (int i = 0; i < keys.size(); i++) {
                 double distance = Math.abs(timeToX(keys.get(i).time()) - mouseX);
                 if (distance <= bestDistance) {
@@ -930,6 +1101,15 @@ public final class BoomboxEditorScreen extends Screen {
             }
             if (best != null) {
                 return best;
+            }
+        } else if (mouseY >= shotTrackY() && mouseY <= shotTrackY() + SHOT_TRACK_HEIGHT) {
+            double time = xToTime(mouseX);
+            List<Shot> shots = project.shots();
+            for (int i = shots.size() - 1; i >= 0; i--) {
+                Shot shot = shots.get(i);
+                if (time >= shot.start() && time <= shot.end()) {
+                    return new Selection(Track.SHOT, i);
+                }
             }
         }
         return null;
@@ -988,7 +1168,8 @@ public final class BoomboxEditorScreen extends Screen {
         if (hit != null) {
             selectionTrack = hit.track();
             selectionIndex = hit.index();
-            dragMode = DragMode.KEY;
+            dragMode = hit.track() == Track.SHOT ? DragMode.NONE : DragMode.KEY;
+            dragUndoPushed = false;
             requestRebuild();
             return true;
         }
@@ -1015,6 +1196,10 @@ public final class BoomboxEditorScreen extends Screen {
                     dragMode = DragMode.NONE;
                     return false;
                 }
+                if (!dragUndoPushed) {
+                    pushUndo();
+                    dragUndoPushed = true;
+                }
                 double newTime = Math.max(0.0, xToTime(mouseX));
                 if (event.hasShiftDown()) {
                     newTime = Math.round(newTime / 0.05) * 0.05;
@@ -1030,6 +1215,7 @@ public final class BoomboxEditorScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         if (dragMode != DragMode.NONE) {
             dragMode = DragMode.NONE;
+            dragUndoPushed = false;
             return true;
         }
         return super.mouseReleased(event);
@@ -1097,6 +1283,23 @@ public final class BoomboxEditorScreen extends Screen {
                 saveFromFields();
                 return true;
             }
+            if (key == InputConstants.KEY_Z && event.hasControlDown()) {
+                if (event.hasShiftDown()) {
+                    redo();
+                } else {
+                    undo();
+                }
+                return true;
+            }
+            if (key == InputConstants.KEY_Y && event.hasControlDown()) {
+                redo();
+                return true;
+            }
+            if (key == InputConstants.KEY_G) {
+                showGuides = !showGuides;
+                statusMessage = showGuides ? "Guides: ON" : "Guides: OFF";
+                return true;
+            }
         }
         return super.keyPressed(event);
     }
@@ -1108,12 +1311,38 @@ public final class BoomboxEditorScreen extends Screen {
         if (showProjects) {
             drawProjectBrowser(graphics);
         } else {
+            if (showGuides) {
+                drawGuides(graphics);
+            }
             drawTopBar(graphics);
             drawTimeline(graphics, mouseX, mouseY);
             drawInspector(graphics, mouseX, mouseY);
             drawStatus(graphics);
         }
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private void drawGuides(GuiGraphicsExtractor graphics) {
+        int top = TOP_BAR_HEIGHT + 1;
+        int bottom = timelineY();
+        if (bottom <= top + 10) {
+            return;
+        }
+        int color = 0x66FFFFFF;
+        for (int i = 1; i <= 2; i++) {
+            int x = width * i / 3;
+            graphics.fill(x, top, x + 1, bottom, color);
+            int y = top + (bottom - top) * i / 3;
+            graphics.fill(0, y, width, y + 1, color);
+        }
+        int safeX = width / 20;
+        int safeY = (bottom - top) / 20;
+        graphics.outline(safeX, top + safeY, Math.max(1, width - safeX * 2),
+                Math.max(1, bottom - top - safeY * 2), 0x88FFD58A);
+        int cx = width / 2;
+        int cy = top + (bottom - top) / 2;
+        graphics.fill(cx - 8, cy, cx + 9, cy + 1, 0x99FFD58A);
+        graphics.fill(cx, cy - 8, cx + 1, cy + 9, 0x99FFD58A);
     }
 
     private void drawTopBar(GuiGraphicsExtractor graphics) {
@@ -1149,20 +1378,25 @@ public final class BoomboxEditorScreen extends Screen {
         int camMid = camTop + TRACK_HEIGHT / 2;
         int exprTop = exprTrackY();
         int exprMid = exprTop + TRACK_HEIGHT / 2;
-        int exprBottom = exprTop + TRACK_HEIGHT;
+        int shotTop = shotTrackY();
+        int shotMid = shotTop + SHOT_TRACK_HEIGHT / 2;
+        int shotBottom = shotTop + SHOT_TRACK_HEIGHT;
 
         // Track labels in the fixed left column.
         graphics.text(font, "CAMERA", tx + 8, camMid - 4, COLOR_CAMERA_KEY);
         graphics.text(font, "EXPR", tx + 8, exprMid - 4, COLOR_EXPR_KEY);
-        graphics.fill(tx + 68, camTop, tx + 69, exprBottom, COLOR_TRACK_LINE);
+        graphics.text(font, "SHOT", tx + 8, shotMid - 4, COLOR_SHOT);
+        graphics.fill(tx + 68, camTop, tx + 69, shotBottom, COLOR_TRACK_LINE);
 
-        graphics.enableScissor(left, rulerTop, right, exprBottom);
+        graphics.enableScissor(left, rulerTop, right, shotBottom);
         try {
             graphics.fill(left, rulerTop, right, rulerBottom, COLOR_RULER_BG);
             graphics.fill(left, camTop, right, camTop + TRACK_HEIGHT, COLOR_TRACK_BG);
-            graphics.fill(left, exprTop, right, exprBottom, COLOR_TRACK_BG);
+            graphics.fill(left, exprTop, right, exprTop + TRACK_HEIGHT, COLOR_TRACK_BG);
+            graphics.fill(left, shotTop, right, shotBottom, 0xFF11161F);
             graphics.fill(left, camMid, right, camMid + 1, COLOR_TRACK_LINE);
             graphics.fill(left, exprMid, right, exprMid + 1, COLOR_TRACK_LINE);
+            graphics.fill(left, shotMid, right, shotMid + 1, COLOR_TRACK_LINE);
 
             double pxPerSecond = contentWidth() / visibleDuration;
             double step = chooseStep(pxPerSecond);
@@ -1183,7 +1417,15 @@ public final class BoomboxEditorScreen extends Screen {
                 }
             }
 
-            List<CameraKeyframe> cameraKeys = project().cameraKeys();
+            for (Marker marker : project().markers()) {
+                int mx = (int) Math.round(timeToX(marker.time()));
+                if (mx < left - 2 || mx > right + 2) {
+                    continue;
+                }
+                graphics.fill(mx, rulerTop + 1, mx + 2, rulerBottom, 0xFFFF7AD9);
+            }
+
+            List<CameraKeyframe> cameraKeys = cameraKeysForEditing();
             for (int i = 0; i + 1 < cameraKeys.size(); i++) {
                 int x1 = (int) Math.round(timeToX(cameraKeys.get(i).time()));
                 int x2 = (int) Math.round(timeToX(cameraKeys.get(i + 1).time()));
@@ -1210,16 +1452,45 @@ public final class BoomboxEditorScreen extends Screen {
                 if (x < left - 10 || x > right + 10) {
                     continue;
                 }
+                ExpressionKeyframe key = expressionKeys.get(i);
                 boolean selected = selectionTrack == Track.EXPRESSION && selectionIndex == i;
-                int color = expressionKeys.get(i).clears() ? COLOR_CLEAR_KEY : COLOR_EXPR_KEY;
+                int color = key.clears() ? COLOR_CLEAR_KEY : COLOR_EXPR_KEY;
+                if (key.timed()) {
+                    int xEnd = (int) Math.round(timeToX(key.time() + key.duration()));
+                    if (xEnd > x) {
+                        graphics.fill(x, exprMid - 3, xEnd, exprMid + 4, 0x445CC8FF);
+                        graphics.fill(x, exprMid - 3, xEnd, exprMid - 2, 0xAA5CC8FF);
+                    }
+                }
                 if (selected) {
                     fillDiamond(graphics, x, exprMid, 7, COLOR_SELECTED);
                 }
                 fillDiamond(graphics, x, exprMid, 5, color);
-                if (expressionKeys.get(i).clears()) {
+                if (key.clears()) {
                     fillDiamond(graphics, x, exprMid, 2, COLOR_TRACK_BG);
                 } else {
                     fillDiamond(graphics, x, exprMid, 2, 0xFF1D5C80);
+                }
+            }
+
+            List<Shot> shots = project().shots();
+            for (int i = 0; i < shots.size(); i++) {
+                Shot shot = shots.get(i);
+                int x1 = (int) Math.round(timeToX(shot.start()));
+                int x2 = (int) Math.round(timeToX(shot.end()));
+                int clipLeft = Math.max(left, x1);
+                int clipRight = Math.min(right, x2);
+                if (clipRight <= clipLeft) {
+                    continue;
+                }
+                boolean selected = selectionTrack == Track.SHOT && selectionIndex == i;
+                int fill = selected ? COLOR_SHOT_SELECTED : COLOR_SHOT;
+                graphics.fill(clipLeft, shotTop + 2, clipRight, shotBottom - 1, selected ? 0xBB7BD88F : 0x667BD88F);
+                graphics.outline(clipLeft, shotTop + 2, clipRight - clipLeft, SHOT_TRACK_HEIGHT - 3, fill);
+                String label = shot.camera() + (shot.blendIn() > 0.0 ? " +" + formatNumber(shot.blendIn()) : "");
+                if (clipRight - clipLeft > 14) {
+                    String trimmed = font.plainSubstrByWidth(label, Math.max(4, clipRight - clipLeft - 6));
+                    graphics.text(font, trimmed, clipLeft + 3, shotTop + 7, selected ? 0xFF0B1A0F : 0xFFD9FFE2);
                 }
             }
 
@@ -1227,13 +1498,13 @@ public final class BoomboxEditorScreen extends Screen {
             if (duration > 0.0) {
                 int dx = (int) Math.round(timeToX(duration));
                 if (dx >= left && dx <= right) {
-                    graphics.fill(dx, camTop, dx + 1, exprBottom, 0x55FFFFFF);
+                    graphics.fill(dx, camTop, dx + 1, shotBottom, 0x55FFFFFF);
                 }
             }
 
             int px = (int) Math.round(timeToX(playhead));
             if (px >= left - 1 && px <= right + 1) {
-                graphics.fill(px, rulerTop, px + 1, exprBottom, COLOR_PLAYHEAD);
+                graphics.fill(px, rulerTop, px + 1, shotBottom, COLOR_PLAYHEAD);
                 fillDiamond(graphics, px, rulerTop + 4, 4, COLOR_PLAYHEAD);
             }
         } finally {
@@ -1263,9 +1534,9 @@ public final class BoomboxEditorScreen extends Screen {
         int fieldsY = inspectorFieldsY();
         CinematicProject project = project();
         if (selectionTrack == Track.CAMERA) {
-            CameraKeyframe key = project.cameraKeys().get(selectionIndex);
-            graphics.text(font, String.format(Locale.ROOT, "Camera key #%d  %.2fs", selectionIndex + 1, key.time()),
-                    inspectorContentX(), iy + 19, COLOR_TEXT);
+            CameraKeyframe key = cameraKeysForEditing().get(selectionIndex);
+            graphics.text(font, String.format(Locale.ROOT, "%s key #%d  %.2fs", editingCamera, selectionIndex + 1,
+                    key.time()), inspectorContentX(), iy + 19, COLOR_TEXT);
             int lx = inspectorContentX();
             int rx = inspectorRightColX();
             String[] leftLabels = {"T", "X", "Z", "Pt"};
@@ -1276,21 +1547,31 @@ public final class BoomboxEditorScreen extends Screen {
                 graphics.text(font, rightLabels[row], rx, labelY, COLOR_DIM);
             }
             int buttonsY = fieldsY + ROW_HEIGHT * 4 + 4;
-            graphics.text(font, "Shift = snap 0.05s", inspectorContentX(), buttonsY + 42, COLOR_DIM);
-        } else {
+            if (buttonsY + 52 <= inspectorBottom() - 4) {
+                graphics.text(font, "Shift = snap 0.05s", inspectorContentX(), buttonsY + 42, COLOR_DIM);
+            }
+        } else if (selectionTrack == Track.EXPRESSION) {
             ExpressionKeyframe key = project.expressionKeys().get(selectionIndex);
             graphics.text(font, String.format(Locale.ROOT, "Expression key #%d  %.2fs", selectionIndex + 1, key.time()),
                     inspectorContentX(), iy + 19, COLOR_TEXT);
             graphics.text(font, "T", inspectorContentX(), fieldsY + 4, COLOR_DIM);
             graphics.text(font, "W", inspectorRightColX(), fieldsY + 4, COLOR_DIM);
             graphics.text(font, "E", inspectorContentX(), fieldsY + ROW_HEIGHT + 4, COLOR_DIM);
+        } else {
+            Shot shot = project.shots().get(selectionIndex);
+            graphics.text(font, String.format(Locale.ROOT, "Shot #%d  %.2f-%.2fs", selectionIndex + 1, shot.start(),
+                    shot.end()), inspectorContentX(), iy + 19, COLOR_TEXT);
+            graphics.text(font, "Cam", inspectorContentX(), fieldsY + 4, COLOR_DIM);
+            graphics.text(font, "S", inspectorContentX(), fieldsY + ROW_HEIGHT + 4, COLOR_DIM);
+            graphics.text(font, "E", inspectorRightColX(), fieldsY + ROW_HEIGHT + 4, COLOR_DIM);
+            graphics.text(font, "Bl", inspectorContentX(), fieldsY + ROW_HEIGHT * 2 + 4, COLOR_DIM);
         }
     }
 
     private void drawStatus(GuiGraphicsExtractor graphics) {
         String text = statusMessage;
         if (text == null || text.isBlank()) {
-            text = "Space play/pause  |  drag keys to retime  |  scroll to zoom  |  right-drag pan  |  F6 reopen";
+            text = "Space play  |  drag keys  |  scroll zoom  |  right-drag pan  |  G guides  |  Ctrl+Z/Y undo/redo";
         }
         int maxWidth = Math.max(20, timelineW() - 12);
         String trimmed = font.plainSubstrByWidth(text, maxWidth);
@@ -1434,8 +1715,7 @@ public final class BoomboxEditorScreen extends Screen {
         return exception.getMessage() == null ? exception.toString() : exception.getMessage();
     }
 
-    private static int identityIndex(CinematicProject project, CameraKeyframe keyframe) {
-        List<CameraKeyframe> keys = project.cameraKeys();
+    private static int identityIndex(List<CameraKeyframe> keys, CameraKeyframe keyframe) {
         for (int i = 0; i < keys.size(); i++) {
             if (keys.get(i) == keyframe) {
                 return i;
@@ -1444,7 +1724,7 @@ public final class BoomboxEditorScreen extends Screen {
         return Math.max(0, keys.indexOf(keyframe));
     }
 
-    private static int identityIndex(CinematicProject project, ExpressionKeyframe keyframe) {
+    private static int identityIndexExpr(CinematicProject project, ExpressionKeyframe keyframe) {
         List<ExpressionKeyframe> keys = project.expressionKeys();
         for (int i = 0; i < keys.size(); i++) {
             if (keys.get(i) == keyframe) {
@@ -1452,6 +1732,16 @@ public final class BoomboxEditorScreen extends Screen {
             }
         }
         return Math.max(0, keys.indexOf(keyframe));
+    }
+
+    private static int identityIndexShot(CinematicProject project, Shot shot) {
+        List<Shot> shots = project.shots();
+        for (int i = 0; i < shots.size(); i++) {
+            if (shots.get(i) == shot) {
+                return i;
+            }
+        }
+        return Math.max(0, shots.indexOf(shot));
     }
 
     private static void sendChat(Minecraft client, String text) {

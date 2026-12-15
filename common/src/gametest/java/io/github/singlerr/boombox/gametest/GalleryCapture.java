@@ -221,6 +221,14 @@ final class GalleryCapture {
         project.addExpressionKey(new ExpressionKeyframe(4.5, "relaxed", 0.4F));
         project.addExpressionKey(new ExpressionKeyframe(6.5, "", 0.0F));
         project.addExpressionKey(new ExpressionKeyframe(8.0, "happy", 1.0F));
+        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(0.0, 14.0, 3.0, 0.0F));
+        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(3.0, 9.0, 1.2, 6.0F,
+                Easing.EASE_IN_OUT));
+        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(6.5, 10.0, 1.5, 5.0F));
+        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(8.5, 16.0, 3.0, 0.0F));
+        project.addPoseKey(io.github.singlerr.boombox.cinematic.PoseKeyframe.ofPreset(3.0, "wave", 1.0F, 3.5,
+                0.4, 0.5));
+        project.setCameraGaze(0.6F);
         ProjectStore.save(gameDir, project);
 
         List<String> names = List.of("opening_shot", "rooftop_dance", "sunset_walk", "vrm_closeup", "night_drive");

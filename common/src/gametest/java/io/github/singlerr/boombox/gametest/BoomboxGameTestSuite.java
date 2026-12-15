@@ -1,11 +1,16 @@
 package io.github.singlerr.boombox.gametest;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -23,8 +28,10 @@ import com.mojang.brigadier.suggestion.Suggestions;
 
 import io.github.singlerr.boombox.client.BoomboxClient;
 import io.github.singlerr.boombox.client.BoomboxCommands;
+import io.github.singlerr.boombox.client.BoomboxPostEffect;
 import io.github.singlerr.boombox.client.CelerantBridge;
 import io.github.singlerr.boombox.client.CinematicController;
+import io.github.singlerr.boombox.client.WorldReplay;
 import io.github.singlerr.boombox.client.editor.BoomboxEditorScreen;
 import io.github.singlerr.boombox.cinematic.CameraKeyframe;
 import io.github.singlerr.boombox.cinematic.CameraSample;
@@ -32,10 +39,18 @@ import io.github.singlerr.boombox.cinematic.CinematicProject;
 import io.github.singlerr.boombox.cinematic.Easing;
 import io.github.singlerr.boombox.cinematic.ExpressionKeyframe;
 import io.github.singlerr.boombox.cinematic.FrameExporter;
+import io.github.singlerr.boombox.cinematic.Marker;
 import io.github.singlerr.boombox.cinematic.ProjectStore;
+import io.github.singlerr.boombox.cinematic.RenderSettings;
+import io.github.singlerr.boombox.cinematic.Shot;
+import io.github.singlerr.boombox.cinematic.SubtitleCue;
+import io.github.singlerr.boombox.cinematic.WorldClipStore;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -61,6 +76,8 @@ public final class BoomboxGameTestSuite {
         testEditorScreen(driver);
         testRollOrientation(driver);
         testFrameExport(driver);
+        testStudioFeatures(driver);
+        testCelerantRuntimeIntegration(driver);
         double seconds = (System.nanoTime() - startNanos) / 1_000_000_000.0;
         System.out.printf(Locale.ROOT, "[Boombox GameTest] all scenarios passed in %.2fs%n", seconds);
         GalleryCapture.captureIfRequested(driver);
@@ -599,6 +616,7 @@ public final class BoomboxGameTestSuite {
             controller.newProject(EXPORT_PROJECT);
             CinematicProject project = controller.project();
             project.setFps(10.0);
+            project.renderSettings().setFreezeWorld(true);
             Vec3 base = client.player.position();
             project.addCameraKey(new CameraKeyframe(0.0, base.x, base.y + 1.0, base.z,
                     0.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
@@ -643,6 +661,580 @@ public final class BoomboxGameTestSuite {
             require(!client.gui.hud.isHidden(), "export must restore the HUD");
         });
         System.out.println("[Boombox GameTest] FrameExporter frame count/capture path and export lifecycle passed");
+    }
+
+    // ---- studio features: multi-camera, shots, rigs, subtitles, markers, audio, lip-sync, render, editor undo ----
+
+    private static final String STUDIO_PROJECT = "gt_studio";
+    private static final String STUDIO_EDITOR_PROJECT = "gt_editor_studio";
+    private static final String QUEUE_HOME_PROJECT = "gt_queue_home";
+    private static final String QUEUE_PROJECT_A = "gt_queue_a";
+    private static final String QUEUE_PROJECT_B = "gt_queue_b";
+
+    private static void testStudioFeatures(GameTestDriver driver) throws Exception {
+        Path gameDir = driver.gameDirectory();
+        Path wavFile = ProjectStore.audioDir(gameDir).resolve("gt_tone.wav");
+        driver.runOnClient(client -> {
+            CommandDispatcher<RecordingSource> dispatcher = new CommandDispatcher<>();
+            RecordingSource builder = new RecordingSource();
+            BoomboxCommands.register(dispatcher, builder);
+            var boombox = dispatcher.getRoot().getChild("boombox");
+            for (String child : List.of("camera", "shot", "subtitle", "marker", "audio", "lipsync", "render",
+                    "pose", "ragdoll", "ik", "import", "sequence", "world", "focus", "time", "queue")) {
+                require(boombox.getChild(child) != null, "missing /boombox " + child + " command");
+            }
+            require(boombox.getChild("world").getChild("record").getChild("start").getChild("name") != null
+                    && boombox.getChild("world").getChild("record").getChild("stop") != null,
+                    "missing world record commands");
+            require(boombox.getChild("world").getChild("use").getChild("name") != null,
+                    "missing world use argument");
+            require(boombox.getChild("ragdoll").getChild("add").getChild("time").getChild("duration") != null,
+                    "missing ragdoll add arguments");
+            require(boombox.getChild("ik").getChild("set").getChild("limb").getChild("side") != null,
+                    "missing ik set arguments");
+            require(boombox.getChild("import").getChild("vmd").getChild("file") != null,
+                    "missing import vmd argument");
+            require(boombox.getChild("sequence").getChild("add").getChild("project").getChild("start") != null,
+                    "missing sequence add arguments");
+            require(boombox.getChild("render").getChild("rays").getChild("strength") != null,
+                    "missing render rays argument");
+            require(boombox.getChild("camera").getChild("target").getChild("follow").getChild("target") != null,
+                    "missing camera target follow argument");
+            require(boombox.getChild("camera").getChild("damping").getChild("modifier").getChild("seconds") != null,
+                    "missing camera damping argument");
+            require(boombox.getChild("time").getChild("scale").getChild("value") != null,
+                    "missing time scale argument");
+            require(boombox.getChild("queue").getChild("add").getChild("project") != null,
+                    "missing queue add argument");
+            require(boombox.getChild("queue").getChild("start").getChild("fps") != null,
+                    "missing queue start fps argument");
+            require(boombox.getChild("pose").getChild("add").getChild("time").getChild("preset") != null,
+                    "missing pose add arguments");
+            require(boombox.getChild("pose").getChild("lookat").getChild("weight") != null,
+                    "missing pose lookat argument");
+            require(boombox.getChild("focus").getChild("add").getChild("time").getChild("distance") != null,
+                    "missing focus add arguments");
+            require(boombox.getChild("render").getChild("aa").getChild("state") != null,
+                    "missing render aa argument");
+            require(boombox.getChild("render").getChild("ao").getChild("strength") != null,
+                    "missing render ao argument");
+            require(boombox.getChild("camera").getChild("follow").getChild("x").getChild("y").getChild("z") != null,
+                    "missing camera follow x/y/z arguments");
+            require(boombox.getChild("camera").getChild("shake").getChild("mode") != null,
+                    "missing camera shake mode argument");
+            require(boombox.getChild("shot").getChild("add").getChild("camera")
+                    .getChild("start").getChild("end") != null, "missing shot add arguments");
+            require(boombox.getChild("render").getChild("supersample").getChild("factor") != null,
+                    "missing render supersample argument");
+            require(boombox.getChild("expr").getChild("timed").getChild("name") != null,
+                    "missing expr timed arguments");
+
+            exec(dispatcher, "boombox project new " + STUDIO_PROJECT);
+            exec(dispatcher, "boombox camera add cam_b");
+            require("cam_b".equals(BoomboxClient.controller().recordingCamera()),
+                    "camera add should select the new camera");
+            exec(dispatcher, "boombox camera use main");
+            exec(dispatcher, "boombox camera list");
+
+            RecordingSource duplicate = new RecordingSource();
+            int duplicateResult = dispatcher.execute("boombox camera add main", duplicate);
+            require(duplicateResult == 0 && duplicate.errors.stream().anyMatch(m -> m.contains("already exists")),
+                    "duplicate camera add must fail: " + duplicate.errors);
+
+            exec(dispatcher, "boombox camera follow 0 1 -4 0.5");
+            require(BoomboxClient.controller().project().mainCamera().modifiers().follow(),
+                    "camera follow must enable the follow modifier");
+            exec(dispatcher, "boombox camera lookat 0 1.6 0 1");
+            require(BoomboxClient.controller().project().mainCamera().modifiers().lookAt(),
+                    "camera lookat must enable the look-at modifier");
+            exec(dispatcher, "boombox camera shake handheld 0.1 2 1.5 3");
+            require(BoomboxClient.controller().project().mainCamera().modifiers().shake().enabled(),
+                    "camera shake must enable shake settings");
+            exec(dispatcher, "boombox camera lookatworld 10 70 10 0.75");
+            require(BoomboxClient.controller().project().mainCamera().modifiers().lookAt()
+                    && !BoomboxClient.controller().project().mainCamera().modifiers().lookAtAnchored(),
+                    "camera lookatworld must enable an absolute waypoint target");
+            exec(dispatcher, "boombox camera target follow nearest");
+            require("nearest".equals(BoomboxClient.controller().project().mainCamera().modifiers().followTarget()),
+                    "camera target follow must set the follow target");
+            exec(dispatcher, "boombox camera target lookat entity:00000000-0000-0000-0000-000000000000");
+            require(BoomboxClient.controller().project().mainCamera().modifiers().lookAtTarget()
+                    .startsWith("entity:"), "camera target lookat must set the look-at target");
+            exec(dispatcher, "boombox camera damping both 0.35");
+            require(BoomboxClient.controller().project().mainCamera().modifiers().followDamping() == 0.35
+                    && BoomboxClient.controller().project().mainCamera().modifiers().lookAtDamping() == 0.35,
+                    "camera damping must set follow and look-at damping");
+            exec(dispatcher, "boombox camera clear");
+            require(BoomboxClient.controller().project().mainCamera().modifiers().isDefault(),
+                    "camera clear must reset rig modifiers");
+            require("player".equals(BoomboxClient.controller().project().mainCamera().modifiers().followTarget())
+                    && BoomboxClient.controller().project().mainCamera().modifiers().followDamping() == 0.0,
+                    "camera clear must reset targets and damping");
+
+            exec(dispatcher, "boombox shot add cam_b 2 4 0.5");
+            require(BoomboxClient.controller().project().shots().size() == 1, "shot add must append a shot");
+            RecordingSource shotList = exec(dispatcher, "boombox shot list");
+            require(shotList.feedback.get(0).contains("cam_b") && shotList.feedback.get(0).contains("0.50"),
+                    "shot list missing camera/blend: " + shotList.feedback);
+            exec(dispatcher, "boombox shot clear");
+            require(BoomboxClient.controller().project().shots().isEmpty(), "shot clear must drop shots");
+
+            exec(dispatcher, "boombox subtitle add 0.2 1.5 Hello studio");
+            require(BoomboxClient.controller().project().subtitles().size() == 1
+                    && "Hello studio".equals(BoomboxClient.controller().project().subtitles().get(0).text()),
+                    "subtitle add must keep the greedy text");
+            exec(dispatcher, "boombox subtitle list");
+            exec(dispatcher, "boombox subtitle clear");
+            require(BoomboxClient.controller().project().subtitles().isEmpty(), "subtitle clear must drop cues");
+
+            exec(dispatcher, "boombox marker add 0.1 beat Go now");
+            require(BoomboxClient.controller().project().markers().size() == 1
+                    && "Go now".equals(BoomboxClient.controller().project().markers().get(0).message()),
+                    "marker add must keep label and message");
+            exec(dispatcher, "boombox marker list");
+            exec(dispatcher, "boombox marker clear");
+            require(BoomboxClient.controller().project().markers().isEmpty(), "marker clear must drop markers");
+
+            exec(dispatcher, "boombox render aspect 9:16");
+            exec(dispatcher, "boombox render size 1080 1920");
+            exec(dispatcher, "boombox render fit crop");
+            exec(dispatcher, "boombox render supersample 2");
+            exec(dispatcher, "boombox render grade 0.1 1.1 1.2 0.95 0.3 8");
+            exec(dispatcher, "boombox render fade 0.1 0.2");
+            exec(dispatcher, "boombox render subtitles off");
+            exec(dispatcher, "boombox render crf 20");
+            exec(dispatcher, "boombox render preset fast");
+            exec(dispatcher, "boombox render range 0 0");
+            exec(dispatcher, "boombox render aa off");
+            exec(dispatcher, "boombox render ao 0.5");
+            exec(dispatcher, "boombox render rays 0.6");
+            exec(dispatcher, "boombox render freeze on");
+            exec(dispatcher, "boombox time scale 0.5");
+            RecordingSource timeShow = exec(dispatcher, "boombox time show");
+            require(timeShow.feedback.get(0).contains("0.50x"), "time show missing scale: " + timeShow.feedback);
+            require(BoomboxClient.controller().project().timeScale() == 0.5,
+                    "time scale command did not apply");
+            RecordingSource renderShow = exec(dispatcher, "boombox render show");
+            require(renderShow.feedback.get(0).contains("aspect 9:16")
+                    && renderShow.feedback.get(0).contains("supersample x2")
+                    && renderShow.feedback.get(0).contains("subtitles off")
+                    && renderShow.feedback.get(0).contains("aa off")
+                    && renderShow.feedback.get(0).contains("ao 0.50")
+                    && renderShow.feedback.get(0).contains("rays 0.60")
+                    && renderShow.feedback.get(0).contains("freeze on")
+                    && renderShow.feedback.get(0).contains("time 0.50x"),
+                    "render show missing settings: " + renderShow.feedback);
+            require(BoomboxClient.controller().project().renderSettings().aspect()
+                    == RenderSettings.OutputAspect.VERTICAL_9_16, "render aspect command did not apply");
+            require(!BoomboxClient.controller().project().renderSettings().antiAliasing()
+                    && BoomboxClient.controller().project().renderSettings().ambientOcclusion() == 0.5F
+                    && BoomboxClient.controller().project().renderSettings().rayTracing() == 0.6F
+                    && BoomboxClient.controller().project().renderSettings().freezeWorld(),
+                    "render aa/ao/rays/freeze commands did not apply");
+            exec(dispatcher, "boombox time scale 1.0");
+
+            exec(dispatcher, "boombox pose add 0.0 wave 1 2.0 0.1 0.1");
+            require(BoomboxClient.controller().project().poseKeys().size() == 1
+                    && "wave".equals(BoomboxClient.controller().project().poseKeys().get(0).preset()),
+                    "pose add must append a pose key");
+            RecordingSource poseList = exec(dispatcher, "boombox pose list");
+            require(poseList.feedback.get(0).contains("wave"), "pose list missing preset: " + poseList.feedback);
+            exec(dispatcher, "boombox pose lookat 0.75");
+            require(BoomboxClient.controller().project().cameraGaze() == 0.75F,
+                    "pose lookat command must set camera gaze aim IK weight");
+            exec(dispatcher, "boombox pose lookat 0");
+            exec(dispatcher, "boombox pose clear");
+            require(BoomboxClient.controller().project().poseKeys().isEmpty(), "pose clear must drop pose keys");
+            exec(dispatcher, "boombox ragdoll add 0.5 1.5 1.0 7");
+            require(BoomboxClient.controller().project().ragdollKeys().size() == 1,
+                    "ragdoll add must append a ragdoll key");
+            exec(dispatcher, "boombox ragdoll list");
+            exec(dispatcher, "boombox ragdoll clear");
+            require(BoomboxClient.controller().project().ragdollKeys().isEmpty(),
+                    "ragdoll clear must drop ragdoll keys");
+            exec(dispatcher, "boombox ik set hand right 1.0 70.0 2.0");
+            require(BoomboxClient.controller().project().ikTargets().size() == 1
+                    && BoomboxClient.controller().project().ikTarget("rightHand") != null,
+                    "ik set must add a two-bone IK target");
+            exec(dispatcher, "boombox ik list");
+            exec(dispatcher, "boombox ik clear");
+            require(BoomboxClient.controller().project().ikTargets().isEmpty(),
+                    "ik clear must drop IK targets");
+            // Nested subsequence from another saved project (queue fixtures are saved before queue start).
+            Path sequenceFixture = ProjectStore.pathFor(gameDir, "gt_seq_child");
+            CinematicProject seqChild = new CinematicProject("gt_seq_child");
+            seqChild.addCameraKey(new CameraKeyframe(0.0, 0, 0, 0, 0, 0, 0, 70, Easing.LINEAR));
+            seqChild.addCameraKey(new CameraKeyframe(1.0, 20, 0, 0, 0, 0, 0, 70, Easing.LINEAR));
+            ProjectStore.save(gameDir, seqChild);
+            exec(dispatcher, "boombox sequence add gt_seq_child 2.0 2.0 on");
+            require(BoomboxClient.controller().project().subsequences().size() == 1,
+                    "sequence add must append a nested subsequence");
+            var seqCamera = BoomboxClient.controller().project().sampleCamera(2.25).orElseThrow();
+            require(Math.abs(seqCamera.x() - 10.0) < 1e-3,
+                    "nested sequence camera must be remapped by start/speed, got x=" + seqCamera.x());
+            exec(dispatcher, "boombox sequence list");
+            exec(dispatcher, "boombox sequence clear");
+            require(BoomboxClient.controller().project().subsequences().isEmpty(),
+                    "sequence clear must drop nested subsequences");
+            Files.deleteIfExists(sequenceFixture);
+
+            // World state clip recording/replay: block change capture, attach, apply, restore and restore-on-stop.
+            BlockPos worldPos = client.player.blockPosition().above(6);
+            BlockState worldBefore = client.level.getBlockState(worldPos);
+            exec(dispatcher, "boombox world record start gt_world_clip");
+            require(WorldReplay.isRecording(), "world record start must mark recording active");
+            boolean blockChanged = client.level.setBlock(worldPos, Blocks.GOLD_BLOCK.defaultBlockState(), 2, 0);
+            require(blockChanged, "world record test block update should apply on the client level");
+            RecordingSource worldStop = exec(dispatcher, "boombox world record stop");
+            require(worldStop.feedback.get(0).contains("1 block changes"),
+                    "world record must capture the block change: " + worldStop.feedback);
+            require("gt_world_clip".equals(BoomboxClient.controller().project().worldClip()),
+                    "world record stop must attach the clip to the project");
+            require(Files.isRegularFile(WorldClipStore.pathFor(gameDir, "gt_world_clip")),
+                    "world record stop must save the world clip file");
+            RecordingSource worldList = exec(dispatcher, "boombox world list");
+            require(worldList.feedback.get(0).contains("gt_world_clip"),
+                    "world list missing recorded clip: " + worldList.feedback);
+            RecordingSource worldStatus = exec(dispatcher, "boombox world status");
+            require(worldStatus.feedback.get(0).contains("gt_world_clip"),
+                    "world status missing attached clip: " + worldStatus.feedback);
+
+            client.level.setBlock(worldPos, worldBefore, 2, 0);
+            CinematicProject replayProject = new CinematicProject("gt_world_replay");
+            replayProject.setWorldClip("gt_world_clip");
+            WorldReplay.syncProject(client, replayProject, 0.0);
+            require(WorldReplay.isPlaying()
+                            && client.level.getBlockState(worldPos).is(Blocks.GOLD_BLOCK),
+                    "world replay must reproduce the recorded block change");
+            WorldReplay.endPlayback(client);
+            require(!WorldReplay.isPlaying()
+                            && client.level.getBlockState(worldPos).equals(worldBefore),
+                    "ending world replay must restore the original block state");
+            exec(dispatcher, "boombox world use gt_world_clip");
+            require("gt_world_clip".equals(BoomboxClient.controller().project().worldClip()),
+                    "world use must attach an existing clip");
+            exec(dispatcher, "boombox world clear");
+            require(BoomboxClient.controller().project().worldClip() == null,
+                    "world clear must detach the clip");
+            Files.deleteIfExists(WorldClipStore.pathFor(gameDir, "gt_world_clip"));
+            RecordingSource badPose = new RecordingSource();
+            int badPoseResult = dispatcher.execute("boombox pose add 0.0 missing_preset 1 1.0", badPose);
+            require(badPoseResult == 0 && badPose.errors.stream().anyMatch(m -> m.contains("Unknown pose preset")),
+                    "unknown pose preset must fail: " + badPose.errors);
+
+            exec(dispatcher, "boombox focus add 0.0 4.0 2.0 2.0 linear");
+            exec(dispatcher, "boombox focus add 1.0 10.0 4.0 0.5");
+            require(BoomboxClient.controller().project().focusKeys().size() == 2,
+                    "focus add must append focus keys");
+            exec(dispatcher, "boombox focus list");
+            exec(dispatcher, "boombox focus clear");
+            require(BoomboxClient.controller().project().focusKeys().isEmpty(), "focus clear must drop focus keys");
+
+            // WAV audio bed + generated lip-sync keys.
+            writeTestTone(wavFile);
+            String audioMessage = BoomboxClient.controller().setAudio("gt_tone.wav", 0.0, 0.5F);
+            require(audioMessage.contains("gt_tone.wav") && BoomboxClient.controller().project().audioTrack() != null,
+                    "audio set failed: " + audioMessage);
+            int before = BoomboxClient.controller().project().expressionKeys().size();
+            String lipSync = BoomboxClient.controller().generateLipSync("gt_tone.wav", 0.5F);
+            require(lipSync.contains("lip-sync keys") && BoomboxClient.controller().project().expressionKeys().size() > before,
+                    "lip-sync did not add keys: " + lipSync);
+            exec(dispatcher, "boombox lipsync gt_tone.wav 0.5");
+            exec(dispatcher, "boombox audio clear");
+            require(BoomboxClient.controller().project().audioTrack() == null, "audio clear must drop the audio bed");
+
+            // Preview overlay path: subtitles, aspect letterbox, fade and marker firing during playback.
+            CinematicController controller = BoomboxClient.controller();
+            controller.newProject(STUDIO_PROJECT);
+            CinematicProject preview = controller.project();
+            Vec3 base = client.player.position();
+            preview.addCameraKey(new CameraKeyframe(0.0, base.x, base.y + 1.0, base.z,
+                    0.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+            preview.addCameraKey(new CameraKeyframe(0.4, base.x + 0.5, base.y + 1.0, base.z,
+                    15.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+            preview.addSubtitle(new SubtitleCue(0.0, 5.0, "Overlay test"));
+            preview.addMarker(new Marker(0.0, "start", "Go"));
+            preview.addPoseKey(io.github.singlerr.boombox.cinematic.PoseKeyframe.ofPreset(0.0, "wave", 1.0F, 3.0, 0.05, 0.05));
+            preview.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(0.0, 4.0, 2.0, 2.0F));
+            preview.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(0.4, 8.0, 3.0, 1.0F));
+            preview.renderSettings().setAspect(RenderSettings.OutputAspect.VERTICAL_9_16);
+            preview.renderSettings().setFade(0.2, 0.2);
+            preview.renderSettings().setAntiAliasing(true);
+            preview.renderSettings().setAmbientOcclusion(0.3F);
+            String started = controller.startPlayback();
+            require(controller.isPlaying(), "overlay playback must start: " + started);
+        });
+        driver.waitTicks(3);
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            require(controller.isPlaying(), "overlay playback should still be running");
+            require(controller.project().markers().size() == 1, "marker should remain on the project");
+            require(client.gameRenderer.getAppliedPostEffects().contains(BoomboxPostEffect.EFFECT_ID),
+                    "cinematic post effect must be applied during playback: "
+                            + client.gameRenderer.getAppliedPostEffects());
+            String stopped = controller.stopAnything(client);
+            require("Playback stopped".equals(stopped), "overlay playback stop failed: " + stopped);
+        });
+        driver.waitTicks(2);
+        driver.runOnClient(client -> require(!client.gameRenderer.getAppliedPostEffects()
+                        .contains(BoomboxPostEffect.EFFECT_ID),
+                "cinematic post effect must be removed when playback stops"));
+
+        // Editor: camera selector, shot track, undo/redo.
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            if (controller.isRecording() || controller.isPlaying()) {
+                controller.stopAnything(client);
+            }
+            controller.newProject(STUDIO_EDITOR_PROJECT);
+            CinematicProject project = controller.project();
+            Vec3 base = client.player.position();
+            project.addCameraKey(new CameraKeyframe(0.0, base.x, base.y + 1.0, base.z,
+                    0.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+            project.addCameraKey(new CameraKeyframe(2.0, base.x + 2.0, base.y + 1.0, base.z,
+                    45.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+            project.addCamera("cam_b");
+            project.addCameraKey("cam_b", new CameraKeyframe(0.0, base.x - 2.0, base.y + 2.0, base.z,
+                    -45.0F, 0.0F, 0.0F, 60.0F, Easing.LINEAR));
+            project.addCameraKey("cam_b", new CameraKeyframe(2.0, base.x - 4.0, base.y + 2.0, base.z,
+                    -90.0F, 0.0F, 0.0F, 60.0F, Easing.LINEAR));
+            project.addShot(new Shot("main", 0.0, 2.0, 0.0));
+            BoomboxClient.openEditor();
+        });
+        driver.waitTicks(2);
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            require(client.gui.screen() instanceof BoomboxEditorScreen, "studio editor must open");
+            BoomboxEditorScreen editor = (BoomboxEditorScreen) client.gui.screen();
+            editor.setEditingCamera("cam_b");
+            require("cam_b".equals(editor.editingCamera()), "editor camera selector must switch");
+            editor.seek(1.0);
+            CameraSample sample = controller.cameraSample();
+            require(sample != null && Math.abs(sample.x() - (client.player.position().x + 1.0)) < 1e-3,
+                    "editor preview must respect the shot camera track: " + sample);
+            require(editor.addCameraKeyAtPlayhead(), "adding a key to the selected camera must succeed");
+            require(controller.project().cameraKeys("cam_b").size() == 3, "cam_b must gain a key");
+            BoomboxEditorScreen.Selection cameraSelection = editor.selection();
+            require(cameraSelection != null && cameraSelection.track() == BoomboxEditorScreen.Track.CAMERA,
+                    "new camera key should be selected");
+            require(editor.addShotAtPlayhead(), "adding a shot from the editor must succeed");
+            require(controller.project().shots().size() == 2, "editor shot add must append a shot");
+            BoomboxEditorScreen.Selection shotSelection = editor.selection();
+            require(shotSelection != null && shotSelection.track() == BoomboxEditorScreen.Track.SHOT,
+                    "new shot should be selected: " + shotSelection);
+            require(editor.undo(), "undo must succeed");
+            require(controller.project().shots().size() == 1, "undo must remove the added shot");
+            require(controller.project().cameraKeys("cam_b").size() == 3, "undo must keep the prior camera key");
+            require(editor.undo(), "second undo must succeed");
+            require(controller.project().cameraKeys("cam_b").size() == 2, "second undo must remove the added key");
+            require(editor.redo(), "redo must succeed");
+            require(controller.project().cameraKeys("cam_b").size() == 3, "redo must restore the camera key");
+            editor.onClose();
+            require(client.gui.screen() == null, "closing studio editor must leave no screen open");
+            require(!controller.isEditorPreviewActive(), "closing studio editor must end preview");
+
+            // Batch render queue: save two tiny projects and render them sequentially.
+            Vec3 base = client.player.position();
+            CinematicProject home = new CinematicProject(QUEUE_HOME_PROJECT);
+            home.addCameraKey(new CameraKeyframe(0.0, base.x, base.y + 1.0, base.z,
+                    0.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+            home.addCameraKey(new CameraKeyframe(1.0, base.x + 1.0, base.y + 1.0, base.z,
+                    15.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+            try {
+                for (String name : List.of(QUEUE_PROJECT_A, QUEUE_PROJECT_B)) {
+                    CinematicProject job = new CinematicProject(name);
+                    job.setFps(10.0);
+                    job.addCameraKey(new CameraKeyframe(0.0, base.x, base.y + 1.0, base.z,
+                            0.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+                    job.addCameraKey(new CameraKeyframe(0.2, base.x + 0.5, base.y + 1.0, base.z,
+                            20.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
+                    ProjectStore.save(gameDir, job);
+                }
+            } catch (IOException exception) {
+                throw new AssertionError("could not save render queue fixtures", exception);
+            }
+            controller.newProject(QUEUE_HOME_PROJECT);
+            controller.project().addCameraKey(home.cameraKeys().get(0));
+            controller.project().addCameraKey(home.cameraKeys().get(1));
+            CinematicController queueController = controller;
+            client.execute(() -> {
+                try {
+                    CommandDispatcher<RecordingSource> queueDispatcher = new CommandDispatcher<>();
+                    BoomboxCommands.register(queueDispatcher, new RecordingSource());
+                    RecordingSource queuedA = exec(queueDispatcher, "boombox queue add " + QUEUE_PROJECT_A);
+                    require(queuedA.feedback.get(0).contains("Queued"), "queue add feedback: " + queuedA.feedback);
+                    exec(queueDispatcher, "boombox queue add " + QUEUE_PROJECT_B);
+                    RecordingSource listed = exec(queueDispatcher, "boombox queue list");
+                    require(listed.feedback.get(0).contains(QUEUE_PROJECT_A)
+                            && listed.feedback.get(0).contains(QUEUE_PROJECT_B),
+                            "queue list missing jobs: " + listed.feedback);
+                    RecordingSource started = exec(queueDispatcher, "boombox queue start 10");
+                    require(started.feedback.get(0).contains("Queue job '" + QUEUE_PROJECT_A + "'"),
+                            "unexpected queue start feedback: " + started.feedback);
+                    require(queueController.isQueueRunning(), "queue must report running after start");
+                } catch (RuntimeException exception) {
+                    throw new AssertionError("render queue test setup failed", exception);
+                }
+            });
+        });
+        driver.waitForClient("render queue finished", client -> {
+            CinematicController controller = BoomboxClient.controller();
+            return !controller.isQueueRunning() && !controller.isPlaying() && !controller.isExporting();
+        }, 30000);
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            require(QUEUE_HOME_PROJECT.equals(controller.project().name()),
+                    "render queue must restore the pre-queue project, got " + controller.project().name());
+            require(!controller.isQueueRunning() && !controller.isPlaying(), "render queue must be idle after finishing");
+            controller.newProject("untitled");
+        });
+        for (String name : List.of(QUEUE_PROJECT_A, QUEUE_PROJECT_B)) {
+            Files.deleteIfExists(ProjectStore.pathFor(gameDir, name));
+        }
+        Files.deleteIfExists(wavFile);
+        System.out.println("[Boombox GameTest] studio features (cameras/shots/rigs/subtitles/markers/audio/lip-sync/render/undo/queue) passed");
+    }
+
+    // ---- optional real Celerant runtime integration (pose override, expression mix, spring bones) ----
+
+    private static void testCelerantRuntimeIntegration(GameTestDriver driver) throws Exception {
+        if (!driver.isCelerantInstalled()) {
+            return;
+        }
+        String fixtureProperty = System.getProperty("celerant_boombox.celerantFixture");
+        if (fixtureProperty == null || fixtureProperty.isBlank()) {
+            System.out.println("[Boombox GameTest] Celerant installed but no -PboomboxCelerantFixture was supplied; "
+                    + "skipping live VRM runtime checks");
+            return;
+        }
+        Path fixture = Path.of(fixtureProperty);
+        if (!Files.isRegularFile(fixture)) {
+            throw new AssertionError("Celerant fixture not found: " + fixture);
+        }
+        Path target = driver.gameDirectory().resolve("celerant").resolve("models").resolve("minimal.vrm");
+        Files.createDirectories(target.getParent());
+        Files.copy(fixture, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+        driver.runOnClient(client -> CelerantBridge.setPresent(true));
+        driver.waitForClient("Celerant bridge available", client -> CelerantBridge.available(), 8000);
+        if (driver.hasRegisteredClientCommand("celerant")) {
+            int loadResult = driver.runLoaderClientCommand("celerant vrm load minimal.vrm");
+            require(loadResult == 1, "Celerant VRM load command should start, got " + loadResult);
+        } else {
+            driver.runOnClient(client -> {
+                boolean loaded = CelerantBridge.loadAvatar("minimal.vrm", client.player.getX(),
+                        client.player.getY(), client.player.getZ());
+                require(loaded, "Celerant runtime loadAvatar fallback must start loading ");
+            });
+        }
+        driver.waitForClient("minimal.vrm loaded in Celerant", client -> CelerantBridge.readAvatar()
+                .map(info -> info.path() != null && info.path().endsWith("minimal.vrm")).orElse(false), 15000);
+        driver.runOnClient(client -> {
+            var info = CelerantBridge.readAvatar().orElseThrow();
+            if (!info.enabled()) {
+                require(CelerantBridge.setAvatarEnabled(true), "Celerant must enable the loaded VRM avatar");
+            }
+            CinematicController controller = BoomboxClient.controller();
+            controller.newProject("gt_celerant_runtime");
+            CinematicProject project = controller.project();
+            Vec3 base = client.player.position();
+            project.addCameraKey(new CameraKeyframe(0.0, base.x, base.y + 1.4, base.z - 3.0,
+                    0.0F, 5.0F, 0.0F, 65.0F, Easing.LINEAR));
+            project.addCameraKey(new CameraKeyframe(2.0, base.x + 0.5, base.y + 1.4, base.z - 3.0,
+                    10.0F, 5.0F, 0.0F, 65.0F, Easing.LINEAR));
+            project.addPoseKey(io.github.singlerr.boombox.cinematic.PoseKeyframe.ofPreset(0.0, "wave", 1.0F,
+                    2.0, 0.05, 0.05));
+            project.addExpressionKey(new ExpressionKeyframe(0.0, "smile", 0.7F));
+            project.addExpressionKey(new ExpressionKeyframe(0.0, "blink", 1.0F, 0.3, 0.05, 0.05));
+
+            Map<String, Float> mix = new java.util.LinkedHashMap<>();
+            mix.put("smile", 0.7F);
+            mix.put("blink", 0.8F);
+            require(CelerantBridge.applyExpressionState(
+                    new io.github.singlerr.boombox.cinematic.ExpressionState(mix, "smile", 0.7F)),
+                    "Celerant extended API must accept an expression mix");
+            require(CelerantBridge.setPose(Map.of("rightUpperArm", new float[]{-1.0F, 0.0F, 0.3F})),
+                    "Celerant extended API must accept a pose override");
+            require(CelerantBridge.setPose(Map.of("hips", new float[]{0.0F, 0.0F, 0.0F}),
+                            Map.of("hips", new float[]{0.0F, 0.04F, 0.0F})),
+                    "Celerant extended API must accept pose translation deltas");
+            var skeleton = CelerantBridge.skeletonProfile()
+                    .orElseThrow(() -> new AssertionError("Celerant must expose the actual avatar skeleton profile"));
+            require(skeleton.containsKey("rightUpperArm") && skeleton.containsKey("rightLowerArm")
+                            && skeleton.containsKey("rightHand") && skeleton.containsKey("leftUpperLeg"),
+                    "Celerant skeleton profile missing limb joints: " + skeleton.keySet());
+            require(CelerantBridge.hasPose(), "Celerant must report an active pose override");
+            require(CelerantBridge.setSpringBonesEnabled(false), "Celerant must toggle spring bones");
+            require(!CelerantBridge.springBonesEnabled().orElse(true), "spring bones must report disabled");
+            require(CelerantBridge.setSpringBonesEnabled(true), "Celerant must re-enable spring bones");
+            require(CelerantBridge.springBonesEnabled().orElse(false), "spring bones must report enabled");
+            String started = controller.startPlayback();
+            require(controller.isPlaying(), "Celerant playback must start: " + started);
+        });
+        driver.waitTicks(4);
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            require(controller.isPlaying(), "Celerant playback should be running");
+            require(CelerantBridge.hasPose(), "playback must keep the pose override applied");
+            require(CelerantBridge.springBonesEnabled().orElse(false), "playback must keep spring-bone physics on");
+            String stopped = controller.stopAnything(client);
+            require("Playback stopped".equals(stopped), "Celerant playback stop failed: " + stopped);
+            require(!CelerantBridge.hasPose(), "stopping playback must clear the pose override");
+            CelerantBridge.clearExpression();
+            CelerantBridge.setAvatarEnabled(false);
+            controller.newProject("untitled");
+        });
+        System.out.println("[Boombox GameTest] live Celerant runtime integration "
+                + "(multi-expression mix, manual pose override, spring-bone physics link) passed");
+    }
+
+    private static RecordingSource exec(CommandDispatcher<RecordingSource> dispatcher, String command) {
+        RecordingSource source = new RecordingSource();
+        int result;
+        try {
+            result = dispatcher.execute(command, source);
+        } catch (Exception exception) {
+            throw new AssertionError("command syntax failed: " + command, exception);
+        }
+        if (result != 1 || !source.errors.isEmpty()) {
+            throw new AssertionError("command failed (" + result + "): " + command + " errors=" + source.errors);
+        }
+        return source;
+    }
+
+    private static void writeTestTone(Path path) throws IOException {
+        Files.createDirectories(path.getParent());
+        int sampleRate = 16000;
+        int total = (int) Math.round(sampleRate * 0.6);
+        ByteArrayOutputStream pcm = new ByteArrayOutputStream();
+        ByteBuffer sampleBuffer = ByteBuffer.allocate(2).order(ByteOrder.LITTLE_ENDIAN);
+        for (int i = 0; i < total; i++) {
+            double t = i / (double) sampleRate;
+            boolean voiced = t >= 0.1 && t < 0.5;
+            double value = voiced ? Math.sin(2.0 * Math.PI * ((i / 400) % 2 == 0 ? 220.0 : 660.0) * t) * 0.7 : 0.0;
+            sampleBuffer.clear();
+            sampleBuffer.putShort((short) Math.round(value * 32767.0));
+            pcm.write(sampleBuffer.array());
+        }
+        byte[] data = pcm.toByteArray();
+        ByteBuffer header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
+        header.put("RIFF".getBytes(StandardCharsets.US_ASCII));
+        header.putInt(36 + data.length);
+        header.put("WAVE".getBytes(StandardCharsets.US_ASCII));
+        header.put("fmt ".getBytes(StandardCharsets.US_ASCII));
+        header.putInt(16);
+        header.putShort((short) 1);
+        header.putShort((short) 1);
+        header.putInt(sampleRate);
+        header.putInt(sampleRate * 2);
+        header.putShort((short) 2);
+        header.putShort((short) 16);
+        header.put("data".getBytes(StandardCharsets.US_ASCII));
+        header.putInt(data.length);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(header.array());
+        out.write(data);
+        Files.write(path, out.toByteArray());
     }
 
     // ---- helpers ----
