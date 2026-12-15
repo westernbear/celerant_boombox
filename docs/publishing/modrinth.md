@@ -100,6 +100,29 @@ Do **not** upload `*-sources.jar` or `*-dev.jar`. Paste the matching section of
 [`CHANGELOG.md`](../../CHANGELOG.md) as the version changelog and link the GitHub Release as a dependency/companion
 only if you actually depend on Celerant (mark Celerant as optional/recommended dependency: `celerant >= 1.3.0`).
 
+## Automated publishing
+
+A ready script and GitHub Actions workflow are included:
+
+- `scripts/publish_modrinth.py --dry-run` validates the metadata, changelog, icon and both built jars without calling
+  the API.
+- With a Modrinth personal access token that has `PROJECT_CREATE` and `VERSION_CREATE` scopes:
+
+  ```bash
+  # Create the celerant-boombox project, upload both Fabric/NeoForge versions, request review
+  MODRINTH_TOKEN=... python scripts/publish_modrinth.py --submit
+
+  # Or upload a new version to an existing project
+  MODRINTH_TOKEN=... python scripts/publish_modrinth.py --project-id <project-id> --submit
+  ```
+
+  On Windows PowerShell use `$env:MODRINTH_TOKEN = "..."` first.
+- In GitHub: add repository secret `MODRINTH_TOKEN` and optionally `MODRINTH_PROJECT_ID`, then run the
+  **Publish to Modrinth** workflow (`workflow_dispatch`). It builds/tests the jars and runs the script.
+
+Modrinth still requires account-level moderator review before a new project or version becomes public; the script
+submits the request. Gallery images and videos are uploaded from the Modrinth dashboard (see the order below).
+
 ## Gallery upload order
 
 1. `docs/gallery/01-timeline-camera.png` — featured image

@@ -1,0 +1,57 @@
+name: Publish to Modrinth
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: 'Existing Modrinth project ID/slug (leave empty to create celerant-boombox)'
+        required: false
+        default: ''
+        type: string
+      submit:
+        description: 'Request Modrinth review/publish after upload'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build & publish Modrinth versions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build
+        run: ./gradlew :common:test :fabric:build :neoforge:build --no-daemon --stacktrace
+
+      - name: Publish to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ inputs.project_id || secrets.MODRINTH_PROJECT_ID }}
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          if [ -z "$MODRINTH_TOKEN" ]; then
+            echo "::error::Add a MODRINTH_TOKEN repository secret (PROJECT_CREATE + VERSION_CREATE scopes) first."
+            exit 1
+          fi
+          args=""
+          if [ -n "$MODRINTH_PROJECT_ID" ]; then
+            args="$args --project-id $MODRINTH_PROJECT_ID"
+          fi
+          if [ "$SUBMIT" = "true" ]; then
+            args="$args --submit"
+          fi
+          python3 scripts/publish_modrinth.py $args
