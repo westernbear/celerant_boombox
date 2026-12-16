@@ -204,17 +204,19 @@ def upload_gallery(token: str, project_id: str) -> None:
     # Replace the gallery images this script owns; leave unrelated user uploads alone.
     managed_titles = {title for _, title, _, _ in GALLERY}
     try:
-        existing = request_json("GET", f"/project/{project_id}/gallery", token)
+        project = request_json("GET", f"/project/{project_id}", token)
+        existing = project.get("gallery", []) if isinstance(project, dict) else []
     except SystemExit:
         existing = []
     if isinstance(existing, list):
         for image in existing:
-            if isinstance(image, dict) and image.get("title") in managed_titles and image.get("id"):
+            if isinstance(image, dict) and image.get("title") in managed_titles and image.get("url"):
                 try:
-                    request_json("DELETE", f"/project/{project_id}/gallery/{image['id']}", token)
+                    query = urllib.parse.urlencode({"url": image["url"]})
+                    request_json("DELETE", f"/project/{project_id}/gallery?{query}", token)
                     print(f"  removed previous gallery image: {image.get('title')}")
                 except SystemExit as error:
-                    print(f"  warning: could not remove gallery image {image.get('id')}: {error}")
+                    print(f"  warning: could not remove gallery image {image.get('title')}: {error}")
     for ordering, (filename, title, description, featured) in enumerate(GALLERY, start=1):
         path = ROOT / "docs" / "gallery" / filename
         if not path.is_file():
