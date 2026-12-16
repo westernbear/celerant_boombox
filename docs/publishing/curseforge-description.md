@@ -1,6 +1,6 @@
 # Celerant Boombox
 
-![Celerant Boombox](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@NEWCOMMIT/docs/social-preview.png)
+![Celerant Boombox](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/social-preview.png)
 
 **Multi-camera cinematic recording, VRM acting tracks, an in-game timeline editor, and fixed-rate PNG/MP4 export for Minecraft 26.3 — built for Celerant avatars on Fabric and NeoForge.**
 
@@ -11,28 +11,28 @@ Celerant Boombox is a client-side cinematic studio addon for [Celerant](https://
 ## Gallery
 
 ### Timeline & camera inspector
-![Timeline editor with a camera key selected](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@NEWCOMMIT/docs/gallery/01-timeline-camera.png)
+![Timeline editor with a camera key selected](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/01-timeline-camera.png)
 
 ### Expression inspector
-![Expression key inspector](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@NEWCOMMIT/docs/gallery/02-expression-inspector.png)
+![Expression key inspector](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/02-expression-inspector.png)
 
 ### Project browser
-![Project browser overlay](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@NEWCOMMIT/docs/gallery/03-project-browser.png)
+![Project browser overlay](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/03-project-browser.png)
 
 ### Zoomed playback preview
-![Zoomed timeline during preview playback](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@NEWCOMMIT/docs/gallery/04-playback-zoomed.png)
+![Zoomed timeline during preview playback](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/04-playback-zoomed.png)
 
 ### Wide end shot
-![Wide camera view with the final key selected](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@NEWCOMMIT/docs/gallery/05-wide-end-key.png)
+![Wide camera view with the final key selected](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/05-wide-end-key.png)
 
 ### Live preview with the loaded Shino VRM avatar
-![Live playback preview of the loaded Shino VRM avatar waving on the cherry plaza](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@NEWCOMMIT/docs/gallery/06-avatar-preview-wave.png)
+![Live playback preview of the loaded Shino VRM avatar waving on the cherry plaza](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/06-avatar-preview-wave.png)
 
 ### Live preview — finale pose
-![Live playback preview of the loaded Shino VRM avatar during the finale](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@NEWCOMMIT/docs/gallery/07-avatar-preview-wide.png)
+![Live playback preview of the loaded Shino VRM avatar during the finale](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/07-avatar-preview-wide.png)
 
 ### Neon Blossom dance music video (rendered in-game with Boombox)
-![Still frame from the Neon Blossom dance music video](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@NEWCOMMIT/docs/gallery/08-neon-blossom-mv.png)
+![Still frame from the Neon Blossom dance music video](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/08-neon-blossom-mv.png)
 
 ## Example production: Neon Blossom
 
