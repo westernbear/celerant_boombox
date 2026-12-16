@@ -134,4 +134,19 @@ tasks.matching { it.name == 'runClientGameTest' }.configureEach {
     if (project.hasProperty('boomboxCelerantFixture')) {
         systemProperty 'celerant_boombox.celerantFixture', project.property('boomboxCelerantFixture').toString()
     }
+    if (project.hasProperty('boomboxMvDir')) {
+        systemProperty 'celerant_boombox.mvDir', project.property('boomboxMvDir').toString()
+    }
+    if (project.hasProperty('boomboxMvAssetDir')) {
+        systemProperty 'celerant_boombox.mvAssetDir', project.property('boomboxMvAssetDir').toString()
+    }
+    if (project.hasProperty('boomboxMvFps')) {
+        systemProperty 'celerant_boombox.mvFps', project.property('boomboxMvFps').toString()
+    }
+    if (project.hasProperty('boomboxMvWidth')) {
+        systemProperty 'celerant_boombox.mvWidth', project.property('boomboxMvWidth').toString()
+    }
+    if (project.hasProperty('boomboxMvHeight')) {
+        systemProperty 'celerant_boombox.mvHeight', project.property('boomboxMvHeight').toString()
+    }
 }
