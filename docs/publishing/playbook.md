@@ -61,7 +61,7 @@ Manual step left:
 
 - Every release should ship ready-to-use jars. The `Release` workflow does this on `v*` tags; bump
   `mod_version` in `gradle.properties`, move the `[Unreleased]` section in `CHANGELOG.md`, then push a tag:
-  `git tag v1.0.0 && git push origin v1.0.0`.
+  `git tag v1.1.0 && git push origin v1.1.0`.
 - Publish on **Modrinth first** (best client-mod discovery and clean version/loader UI), then mirror to **CurseForge**
   for its larger audience. Copy-paste body, summary and upload order are in [`modrinth.md`](modrinth.md).
 - Cross-link all platforms: GitHub README → Modrinth/CurseForge; Modrinth/CurseForge body → GitHub issues/source.
@@ -100,17 +100,17 @@ Where to post (follow each community's self-promotion rules; post as a showcase,
 ## 7. SEO details
 
 - Keep keywords in headings/alt text and Modrinth summary (done); mention exact loader + MC version strings.
-- Name release files predictably (`celerant_boombox-fabric-1.0.0.jar`, `...-neoforge-1.0.0.jar`).
+- Name release files predictably (`celerant_boombox-fabric-1.1.0.jar`, `...-neoforge-1.0.0.jar`).
 - Use descriptive release titles and generated release notes (`release.yml` does this).
 - GitHub topics + Modrinth tags should overlap on `minecraft`, `fabric`, `neoforge`, `celerant`, `vrm`, `cinematic`,
   `timeline-editor`, `video-export`.
 
-## Checklist before announcing v1.0.0
+## Checklist before announcing v1.1.0
 
 - [ ] `./gradlew :common:test :fabric:build :neoforge:build` passes
 - [ ] `./gradlew runClientGameTests` passes locally with Fabric and NeoForge (with/without Celerant where possible)
 - [ ] `CHANGELOG.md` updated and version bumped in `gradle.properties`
-- [ ] `git tag v1.0.0 && git push origin v1.0.0` → release workflow attaches both jars
+- [ ] `git tag v1.1.0 && git push origin v1.1.0` → release workflow attaches both jars
 - [ ] Modrinth project published with icon, banner, gallery and both jars (then CurseForge mirror)
 - [ ] GitHub About description/topics/homepage set, Discussions enabled, social preview uploaded
 - [ ] 20–40s showcase clip posted to Celerant Discord + one showcase community + linked in Modrinth gallery

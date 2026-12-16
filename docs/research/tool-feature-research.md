@@ -63,7 +63,7 @@ Research date: 2026-12-15. Scope: tools used to produce animation and cinematic 
 - **World clip scope**: world replay reconstructs client-observed entity transforms and block states at 20 Hz; raw server network packets, inventories, sounds, particles and entities outside the recorded radius/not present in the client world are not recreated. `render freeze on` + nested subsequences compose deterministic local capture.
 - **AI motion generation / mocap cleanup / retargeting authoring**: requires a skeletal animation authoring runtime beyond Celerant/Minecraft here; VMD camera/morph/bone rotation+translation import (with Bezier interpolation) and procedural ragdoll are provided.
 - **VMD/IK scope**: MMD IK/dummy bones and morph groups are not imported. IK calibrates from Celerant's actual avatar skeleton profile when present and falls back to approximate proportions on older/absent Celerant; deltas remain parent-rest Euler rotations.
-- **Celerant runtime compatibility**: the extended hooks require the modified Celerant 1.3.1 build. Older Celerant builds fall back to single-expression rendering and no pose override. Live combined GameTests were verified on both Fabric and NeoForge (`26.3.0.119` + Architectury `22.1.7`).
+- **Celerant runtime compatibility**: the extended hooks require Celerant 1.3.3+ (with MCglTF 26.3-2.5.4+). Older Celerant builds fall back to single-expression rendering and no pose override. Live combined GameTests were verified on both Fabric and NeoForge (`26.3.0.119` + Architectury `22.1.7`).
 
 ## 5. Sources
 

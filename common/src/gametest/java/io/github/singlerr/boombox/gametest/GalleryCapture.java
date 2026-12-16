@@ -12,11 +12,14 @@ import io.github.singlerr.boombox.cinematic.CameraKeyframe;
 import io.github.singlerr.boombox.cinematic.CinematicProject;
 import io.github.singlerr.boombox.cinematic.Easing;
 import io.github.singlerr.boombox.cinematic.ExpressionKeyframe;
+import io.github.singlerr.boombox.cinematic.PoseKeyframe;
 import io.github.singlerr.boombox.cinematic.ProjectStore;
 import io.github.singlerr.boombox.client.BoomboxClient;
+import io.github.singlerr.boombox.client.CelerantBridge;
 import io.github.singlerr.boombox.client.CinematicController;
 import io.github.singlerr.boombox.client.editor.BoomboxEditorScreen;
 import io.github.singlerr.boombox.client.editor.BoomboxEditorScreen.Track;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -61,6 +64,7 @@ final class GalleryCapture {
             client.getWindow().setWindowed(1280, 720);
         });
         driver.waitTicks(4);
+        int[] baseYHolder = new int[1];
         driver.runOnClient(client -> {
             client.options.guiScale().set(2);
             client.resizeGui();
@@ -68,8 +72,13 @@ final class GalleryCapture {
                     + client.getWindow().getHeight() + " gui=" + client.getWindow().getGuiScaledWidth() + "x"
                     + client.getWindow().getGuiScaledHeight());
             buildScene(client);
+            baseYHolder[0] = client.player.blockPosition().getY();
+            centerPlayer(client);
+            client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         });
-        driver.waitTicks(2);
+        driver.waitTicks(3);
+        boolean avatarLoaded = loadAvatar(driver, baseYHolder[0]);
+        System.out.println("[Boombox Gallery] avatarLoaded=" + avatarLoaded);
         driver.runOnClient(client -> {
             try {
                 setupDemoProjects(client);
@@ -133,13 +142,101 @@ final class GalleryCapture {
         driver.waitTicks(2);
         captureScreenshot(driver, out, "05-wide-end-key.png");
 
+        // 6/7) Live playback of the same project with the real VRM avatar loaded and posed.
         driver.runOnClient(client -> {
+            if (client.gui.screen() != null) {
+                client.gui.setScreen(null);
+            }
+            CinematicController controller = BoomboxClient.controller();
+            controller.startPlayback();
+        });
+        driver.waitForClient("gallery preview near 3.0s", client -> {
+            Double time = BoomboxClient.controller().activeTime();
+            return time != null && time >= 3.0;
+        }, 20000);
+        captureScreenshot(driver, out, "06-avatar-preview-wave.png");
+        driver.waitForClient("gallery preview near 8.2s", client -> {
+            Double time = BoomboxClient.controller().activeTime();
+            return time != null && time >= 8.2;
+        }, 20000);
+        captureScreenshot(driver, out, "07-avatar-preview-wide.png");
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            if (controller.isPlaying() || controller.isEditorPreviewActive()) {
+                controller.stopAnything(client);
+            }
             if (client.gui.screen() != null) {
                 client.gui.setScreen(null);
             }
         });
         driver.waitTicks(1);
         System.out.println("[Boombox Gallery] screenshots captured");
+    }
+
+
+    private static Path resolveAvatar() {
+        String configured = System.getProperty("celerant_boombox.galleryAvatar");
+        if (configured != null && !configured.isBlank()) {
+            Path path = Path.of(configured).toAbsolutePath().normalize();
+            return Files.isRegularFile(path) ? path : null;
+        }
+        String env = System.getenv("BOOMBOX_GALLERY_AVATAR");
+        if (env != null && !env.isBlank()) {
+            Path path = Path.of(env).toAbsolutePath().normalize();
+            if (Files.isRegularFile(path)) {
+                return path;
+            }
+        }
+        for (String candidate : List.of("assets/mv/shino.vrm", "../assets/mv/shino.vrm", "../../assets/mv/shino.vrm")) {
+            Path path = Path.of(candidate).toAbsolutePath().normalize();
+            if (Files.isRegularFile(path)) {
+                return path;
+            }
+        }
+        return null;
+    }
+
+    private static void centerPlayer(Minecraft client) {
+        if (client.player == null) {
+            return;
+        }
+        int baseY = client.player.blockPosition().getY();
+        client.player.setPos(7.0, baseY, 9.0);
+        client.player.setYRot(180.0F);
+        client.player.setXRot(0.0F);
+        client.player.yBodyRot = 180.0F;
+        client.player.yBodyRotO = 180.0F;
+        client.player.yHeadRot = 180.0F;
+        client.player.yHeadRotO = 180.0F;
+        client.player.setDeltaMovement(0.0, 0.0, 0.0);
+        client.player.setOldPosAndRot();
+    }
+
+    private static boolean loadAvatar(GameTestDriver driver, int baseY) throws Exception {
+        Path source = resolveAvatar();
+        if (source == null || !driver.isCelerantInstalled()) {
+            return false;
+        }
+        Path modelDir = driver.gameDirectory().resolve("celerant").resolve("models");
+        Files.createDirectories(modelDir);
+        Files.copy(source, modelDir.resolve("shino.vrm"), StandardCopyOption.REPLACE_EXISTING);
+        driver.runOnClient(client -> {
+            boolean started = CelerantBridge.loadAvatar("shino.vrm", 7.0, baseY, 9.0);
+            if (!started) {
+                throw new IllegalStateException("Celerant could not start loading shino.vrm");
+            }
+        });
+        driver.waitForClient("gallery shino.vrm loaded", client -> CelerantBridge.readAvatar()
+                .map(info -> info.path() != null && info.path().endsWith("shino.vrm")).orElse(false), 30000);
+        driver.runOnClient(client -> {
+            if (!CelerantBridge.readAvatar().map(CelerantBridge.AvatarInfo::enabled).orElse(false)) {
+                CelerantBridge.setAvatarEnabled(true);
+            }
+        });
+        driver.waitForClient("gallery shino.vrm enabled", client -> CelerantBridge.readAvatar()
+                .map(CelerantBridge.AvatarInfo::enabled).orElse(false), 15000);
+        driver.waitTicks(20);
+        return true;
     }
 
     private static void reopenEditor(GameTestDriver driver) throws Exception {
@@ -184,6 +281,17 @@ final class GalleryCapture {
         driver.waitTicks(1);
     }
 
+    private static String pick(List<String> available, String... candidates) {
+        for (String candidate : candidates) {
+            for (String name : available) {
+                if (name != null && name.equalsIgnoreCase(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        return candidates[candidates.length - 1];
+    }
+
     // ---- demo project ----
 
     private static CameraKeyframe lookAt(double time, double px, double py, double pz,
@@ -206,28 +314,32 @@ final class GalleryCapture {
         controller.newProject("gallery_demo");
         CinematicProject project = controller.project();
         project.setFps(60.0);
-        project.addCameraKey(lookAt(0.0, 2.5, ground + 2.3, -1.5,
-                7.0, ground + 3.0, 12.0, 65.0F, Easing.EASE_IN_OUT, 0.0F));
-        project.addCameraKey(lookAt(2.2, 4.0, ground + 2.8, 1.5,
-                7.0, ground + 3.2, 12.0, 60.0F, Easing.EASE_IN_OUT, 2.0F));
-        project.addCameraKey(lookAt(4.5, 7.0, ground + 3.4, 3.5,
-                7.0, ground + 3.2, 12.0, 72.0F, Easing.EASE_IN_OUT, 0.0F));
-        project.addCameraKey(lookAt(6.5, 10.0, ground + 2.6, 1.8,
-                7.0, ground + 3.0, 12.0, 68.0F, Easing.EASE_OUT, -3.0F));
-        project.addCameraKey(lookAt(8.5, 12.5, ground + 5.2, -1.0,
-                7.0, ground + 3.5, 12.0, 80.0F, Easing.EASE_IN_OUT, 4.0F));
-        project.addExpressionKey(new ExpressionKeyframe(0.0, "happy", 0.7F));
-        project.addExpressionKey(new ExpressionKeyframe(2.5, "blink", 1.0F));
-        project.addExpressionKey(new ExpressionKeyframe(4.5, "relaxed", 0.4F));
-        project.addExpressionKey(new ExpressionKeyframe(6.5, "", 0.0F));
-        project.addExpressionKey(new ExpressionKeyframe(8.0, "happy", 1.0F));
-        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(0.0, 14.0, 3.0, 0.0F));
-        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(3.0, 9.0, 1.2, 6.0F,
+        // Cameras frame the loaded Shino avatar standing on the cherry plaza (7, ground, 9).
+        project.addCameraKey(lookAt(0.0, 6.0, ground + 1.50, 5.2,
+                7.0, ground + 0.55, 9.0, 52.0F, Easing.EASE_IN_OUT, 0.0F));
+        project.addCameraKey(lookAt(2.2, 6.6, ground + 1.45, 5.5,
+                7.0, ground + 0.60, 9.0, 48.0F, Easing.EASE_IN_OUT, 2.0F));
+        project.addCameraKey(lookAt(4.5, 7.4, ground + 1.75, 5.4,
+                7.0, ground + 0.55, 9.0, 52.0F, Easing.EASE_IN_OUT, 0.0F));
+        project.addCameraKey(lookAt(6.5, 8.2, ground + 1.25, 5.0,
+                7.0, ground + 0.50, 9.0, 48.0F, Easing.EASE_OUT, -3.0F));
+        project.addCameraKey(lookAt(8.5, 9.6, ground + 2.50, 4.8,
+                6.8, ground + 0.55, 9.0, 62.0F, Easing.EASE_IN_OUT, 4.0F));
+        List<String> exprNames = CelerantBridge.expressionNames();
+        String joy = pick(exprNames, "joy", "happy");
+        String fun = pick(exprNames, "fun", "relaxed");
+        String blink = pick(exprNames, "blink", "blink_l");
+        project.addExpressionKey(new ExpressionKeyframe(0.0, joy, 0.85F));
+        project.addExpressionKey(new ExpressionKeyframe(2.5, blink, 1.0F, 0.25, 0.04, 0.06));
+        project.addExpressionKey(new ExpressionKeyframe(4.5, fun, 0.8F, 2.0, 0.2, 0.2));
+        project.addExpressionKey(new ExpressionKeyframe(6.5, joy, 0.95F, 3.5, 0.2, 0.3));
+        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(0.0, 3.8, 2.0, 2.0F));
+        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(3.0, 3.7, 1.0, 5.0F,
                 Easing.EASE_IN_OUT));
-        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(6.5, 10.0, 1.5, 5.0F));
-        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(8.5, 16.0, 3.0, 0.0F));
-        project.addPoseKey(io.github.singlerr.boombox.cinematic.PoseKeyframe.ofPreset(3.0, "wave", 1.0F, 3.5,
-                0.4, 0.5));
+        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(6.5, 3.8, 1.2, 4.0F));
+        project.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(8.5, 4.6, 2.5, 2.0F));
+        project.addPoseKey(PoseKeyframe.ofPreset(2.0, "wave", 1.0F, 4.0, 0.3, 0.4));
+        project.addPoseKey(PoseKeyframe.ofPreset(6.0, "dance", 1.0F, 3.5, 0.3, 0.4));
         project.setCameraGaze(0.6F);
         ProjectStore.save(gameDir, project);
 

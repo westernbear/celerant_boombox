@@ -77,8 +77,10 @@ final class MusicVideoCapture {
         Files.copy(audioSource, audioDir.resolve("neon_blossom.wav"), StandardCopyOption.REPLACE_EXISTING);
 
         System.out.println("[Boombox MV] preparing Neon Blossom dance MV in " + gameDir);
-        int width = Integer.getInteger("celerant_boombox.mvWidth", 1280);
-        int height = Integer.getInteger("celerant_boombox.mvHeight", 720);
+        int width = Integer.getInteger("celerant_boombox.mvWidth", 720);
+        int height = Integer.getInteger("celerant_boombox.mvHeight", 1280);
+        int outWidth = Integer.getInteger("celerant_boombox.mvOutWidth", 1080);
+        int outHeight = Integer.getInteger("celerant_boombox.mvOutHeight", 1920);
         double fps = Double.parseDouble(System.getProperty("celerant_boombox.mvFps", "30"));
 
         driver.runOnClient(client -> {
@@ -124,7 +126,7 @@ final class MusicVideoCapture {
         driver.runOnClient(client -> {
             List<String> expressions = CelerantBridge.expressionNames();
             System.out.println("[Boombox MV] Celerant expressions: " + expressions);
-            CinematicProject project = buildProject(client, expressions);
+            CinematicProject project = buildProject(client, expressions, outWidth, outHeight);
             try {
                 ProjectStore.save(gameDir, project);
             } catch (IOException exception) {
@@ -145,7 +147,7 @@ final class MusicVideoCapture {
         driver.waitForClient("Neon Blossom frames captured", client -> {
             CinematicController controller = BoomboxClient.controller();
             return !controller.isExporting() && !controller.isPlaying();
-        }, 300_000L);
+        }, 1_800_000L);
         System.out.println("[Boombox MV] frame capture finished; waiting for ffmpeg encode");
 
         Path exportsRoot = gameDir.resolve("boombox").resolve("exports");
@@ -161,25 +163,29 @@ final class MusicVideoCapture {
             throw new AssertionError("Music video export folder was never created");
         }
         Path mp4 = exportDir.resolve("cinematic.mp4");
-        long deadline = System.currentTimeMillis() + 180_000L;
-        long stableSince = 0L;
-        long lastSize = -1L;
-        while (System.currentTimeMillis() < deadline) {
-            if (Files.isRegularFile(mp4)) {
-                long size = Files.size(mp4);
-                if (size > 100_000L && size == lastSize) {
-                    if (stableSince == 0L) {
-                        stableSince = System.currentTimeMillis();
-                    } else if (System.currentTimeMillis() - stableSince > 1500L) {
-                        break;
-                    }
-                } else {
-                    stableSince = 0L;
-                    lastSize = size;
+        // Keep driving the Fabric client while ffmpeg encodes: the GameTest harness parks the
+        // render/server threads whenever the test thread stops calling waitFor/waitTicks.
+        long[] stable = {0L, -1L};
+        driver.waitForClient("Neon Blossom cinematic.mp4 encoded", client -> {
+            try {
+                if (!Files.isRegularFile(mp4)) {
+                    return false;
                 }
+                long size = Files.size(mp4);
+                if (size <= 100_000L) {
+                    return false;
+                }
+                long now = System.currentTimeMillis();
+                if (size != stable[1]) {
+                    stable[1] = size;
+                    stable[0] = now;
+                    return false;
+                }
+                return now - stable[0] > 1500L;
+            } catch (IOException exception) {
+                return false;
             }
-            Thread.sleep(400L);
-        }
+        }, 600_000L);
         if (!Files.isRegularFile(mp4) || Files.size(mp4) <= 100_000L) {
             throw new AssertionError("Music video export did not produce " + mp4);
         }
@@ -217,6 +223,10 @@ final class MusicVideoCapture {
         client.player.setPos(cx + 0.5, cy, cz + 0.5);
         client.player.setYRot(180.0F);
         client.player.setXRot(0.0F);
+        client.player.yBodyRot = 180.0F;
+        client.player.yBodyRotO = 180.0F;
+        client.player.yHeadRot = 180.0F;
+        client.player.yHeadRotO = 180.0F;
         client.player.setDeltaMovement(0.0, 0.0, 0.0);
         client.player.setOldPosAndRot();
     }
@@ -353,7 +363,7 @@ final class MusicVideoCapture {
         return candidates[candidates.length - 1];
     }
 
-    private static CinematicProject buildProject(Minecraft client, List<String> available) {
+    private static CinematicProject buildProject(Minecraft client, List<String> available, int outWidth, int outHeight) {
         int cx = client.player.blockPosition().getX();
         int cy = client.player.blockPosition().getY();
         int cz = client.player.blockPosition().getZ();
@@ -481,7 +491,7 @@ final class MusicVideoCapture {
                     Easing.EASE_IN_OUT));
         }
 
-        // ---- subtitles ----
+        // ---- captions & end card (render-cinematic-music-video skill format) ----
         project.addSubtitle(new SubtitleCue(0.25, 3.35,
                 "NEON BLOSSOM", SubtitleCue.SubtitlePosition.TOP));
         project.addSubtitle(new SubtitleCue(0.45, 3.35,
@@ -490,17 +500,25 @@ final class MusicVideoCapture {
                 "Light it up, step to the beat", SubtitleCue.SubtitlePosition.BOTTOM));
         project.addSubtitle(new SubtitleCue(7.55, 10.9,
                 "Cherry petals in the neon night", SubtitleCue.SubtitlePosition.BOTTOM));
+        // Hook line lands on the chorus drop at bar 7 (11.25s).
+        project.addSubtitle(new SubtitleCue(11.3, 14.8,
+                "NEON BLOSSOM, DANCE FOREVER", SubtitleCue.SubtitlePosition.TOP));
         project.addSubtitle(new SubtitleCue(11.35, 14.7,
                 "Hands up, feel the rhythm", SubtitleCue.SubtitlePosition.BOTTOM));
         project.addSubtitle(new SubtitleCue(15.05, 18.4,
                 "Spin the world in pink and gold", SubtitleCue.SubtitlePosition.BOTTOM));
-        project.addSubtitle(new SubtitleCue(18.95, 21.8,
+        project.addSubtitle(new SubtitleCue(18.95, 20.95,
                 "Neon blossom, dance forever", SubtitleCue.SubtitlePosition.BOTTOM));
+        // End card: brand lockup over the fade-out.
+        project.addSubtitle(new SubtitleCue(21.05, 22.35,
+                "CELERANT BOOMBOX", SubtitleCue.SubtitlePosition.CENTER));
+        project.addSubtitle(new SubtitleCue(21.25, 22.35,
+                "Dance MV rendered in-game", SubtitleCue.SubtitlePosition.BOTTOM));
 
         // ---- render preset ----
         RenderSettings render = project.renderSettings();
-        render.setAspect(RenderSettings.OutputAspect.WIDE_16_9);
-        render.setSize(1280, 720);
+        render.setAspect(RenderSettings.OutputAspect.VERTICAL_9_16);
+        render.setSize(outWidth, outHeight);
         render.setFit(RenderSettings.FitMode.CROP);
         render.setSupersample(1);
         render.setCrf(18);

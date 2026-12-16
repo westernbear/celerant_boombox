@@ -2,6 +2,7 @@
 
 > **Published:** Modrinth project [`celerant-boombox`](https://modrinth.com/mod/celerant-boombox)
 > (`8rfscfIY`, v1.0.0 Fabric `f61ADbTS` + NeoForge `YScyJxZM`, 5 gallery images, submitted for review).
+> **v1.1.0 prepared:** Fabric + NeoForge 1.1.0 jars, refreshed body/summary and 8 gallery images.
 
 Copy-paste material for publishing Celerant Boombox on Modrinth and mirroring it on CurseForge. Complete the
 pre-launch checklist in [`playbook.md`](playbook.md) before submitting.
@@ -11,7 +12,7 @@ pre-launch checklist in [`playbook.md`](playbook.md) before submitting.
 | Field | Value |
 |---|---|
 | Title | Celerant Boombox |
-| Summary (≤ 256 chars) | Cinematic camera paths + VRM expression tracks for Celerant avatars. In-game timeline editor, live preview, PNG/MP4 export. Fabric + NeoForge, Minecraft 26.3. |
+| Summary (≤ 256 chars) | Multi-camera cinematic recorder + VRM acting timeline for Celerant avatars (expressions, poses, IK, VMD). Editor, live preview, PNG/MP4 export. Fabric + NeoForge, MC 26.3. |
 | Slug | `celerant-boombox` |
 | Categories | `Utility` (Modrinth), `Utility & QoL` / `Cosmetic` (CurseForge if available) |
 | Loaders | Fabric, NeoForge |
@@ -37,27 +38,27 @@ MP4 with ffmpeg.**
 
 Built for Minecraft 26.3 / Java 25 on Fabric and NeoForge (client-side).
 
-![Celerant Boombox editor](docs/gallery/01-timeline-camera.png)
+![Celerant Boombox editor with the loaded Shino VRM avatar](docs/gallery/01-timeline-camera.png)
 
 ## Features
 
-- **Cinematic camera paths** — position, yaw, pitch, roll and FOV keyframes with smooth time-aware cubic Hermite
-  interpolation and per-segment easing (`linear`, `ease_in`, `ease_out`, `ease_in_out`, `step`).
-- **VRM expression track** — drive Celerant morph expressions (`happy`, `angry`, blink presets, …) from the timeline
-  while you perform the shot live. Celerant is optional; the camera and export still work without it.
-- **In-game timeline editor** — press `F6` (or run `/boombox editor`):
-  - camera and expression tracks with ruler and playhead
-  - drag keys to retime (`Shift` snaps to 0.05s), scroll to zoom, right-drag to pan
-  - inspector for time, position, yaw/pitch/roll, FOV, easing and expression name/weight
-  - `+ Cam` snapshots your live player view, `+ Expr` adds an expression key, `Use View` overrides the selected pose
-  - Play/Pause/Loop preview, project browser, Save/New/Open and Export
-- **Realtime preview** — fly the camera path while you keep controlling the avatar and world.
-- **Export** — fixed-rate PNG frame capture plus MP4 encoding through `ffmpeg` (frames are kept if ffmpeg is missing).
-- **Projects** — editable JSON under `boombox/projects/<name>.json`.
+- **Cinematic camera system** — multi-camera tracks, shot cuts/eased blends, cubic Hermite paths, follow/look-at/
+  world-waypoint rigs, entity/selector targets with damping, handheld/impact shake and extended easings.
+- **VRM acting for Celerant 1.3.3+** — layered expression mixes with VRM 1.0 override rules, humanoid pose presets
+  and custom bone deltas, procedural ragdoll, hand/foot two-bone IK calibrated from the avatar skeleton, head/neck
+  aim IK, VMD camera/morph/motion import with Bezier curves, root motion and spring-bone physics control.
+- **In-game timeline editor** — press `F6` (or run `/boombox editor`): camera/expression/shot tracks, drag-to-retime,
+  scrub/zoom/pan, inspector, project browser, guides, undo/redo, `+ Cam`/`+ Expr`/`+ Shot`, preview and export.
+- **Post effects & rendering** — depth-buffer DOF focus pulls, FXAA, screen-space ray-marched AO and reflections,
+  colour grade, vignette, grain, fades, aspect presets, supersampling, time dilation, world freeze and batch queue.
+- **Audio, subtitles & world clips** — WAV/MP3/OGG/FLAC audio bed with live preview, WAV lip-sync keys, ASS subtitle
+  burn-in, markers, and 20 Hz client world clip recording/replay of entity transforms and block changes.
+- **Realtime preview & export** — fixed-rate PNG capture plus MP4 encoding through `ffmpeg`; projects are editable
+  JSON under `boombox/projects/<name>.json`.
 
 ## Gallery
 
-![Camera keyframe inspector](docs/gallery/01-timeline-camera.png)
+![Timeline editor with the loaded Shino VRM avatar](docs/gallery/01-timeline-camera.png)
 
 ![Expression keyframe inspector](docs/gallery/02-expression-inspector.png)
 
@@ -67,14 +68,23 @@ Built for Minecraft 26.3 / Java 25 on Fabric and NeoForge (client-side).
 
 ![Wide end shot](docs/gallery/05-wide-end-key.png)
 
+![Live playback preview with the Shino VRM avatar waving](docs/gallery/06-avatar-preview-wave.png)
+
+![Live playback preview during the finale](docs/gallery/07-avatar-preview-wide.png)
+
+![Neon Blossom dance music video rendered with Boombox](docs/gallery/08-neon-blossom-mv.png)
+
+**Neon Blossom** — a 22.5s dance music video rendered in-game with Boombox using the CC0 Sendagaya Shino VRM and CC0
+music (`assets/mv/`). See the README for the stills and MP4 link.
+
 ## Installation
 
 1. Install Minecraft 26.3, Java 25 and Fabric Loader 0.20.1+ or NeoForge 26.3.
-2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.0+ and its dependencies (Fabric: Fabric API, MCglTF,
-   Iris, OneConfig).
+2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.3+ with MCglTF 26.3-2.5.4+ and its other dependencies
+   (Fabric: Fabric API, Iris, OneConfig; NeoForge: MCglTF).
 3. Download the jar for your loader and drop it into `mods/`:
-   - `celerant_boombox-fabric-1.0.0.jar` (Fabric)
-   - `celerant_boombox-neoforge-1.0.0.jar` (NeoForge)
+   - `celerant_boombox-fabric-1.1.0.jar` (Fabric)
+   - `celerant_boombox-neoforge-1.1.0.jar` (NeoForge)
 4. Optional: install `ffmpeg` and put it on `PATH` for automatic `cinematic.mp4` encoding.
 
 All commands are client-side (`/boombox ...`). In-game help: `/boombox status`, `/boombox editor`.
@@ -96,12 +106,12 @@ Upload from the GitHub Release for the tag:
 
 | Loader | File | Game versions | Release channel |
 |---|---|---|---|
-| Fabric | `celerant_boombox-fabric-1.0.0.jar` | 26.3 | Release |
-| NeoForge | `celerant_boombox-neoforge-1.0.0.jar` | 26.3 | Release |
+| Fabric | `celerant_boombox-fabric-1.1.0.jar` | 26.3 | Release |
+| NeoForge | `celerant_boombox-neoforge-1.1.0.jar` | 26.3 | Release |
 
 Do **not** upload `*-sources.jar` or `*-dev.jar`. Paste the matching section of
 [`CHANGELOG.md`](../../CHANGELOG.md) as the version changelog and link the GitHub Release as a dependency/companion
-only if you actually depend on Celerant (mark Celerant as optional/recommended dependency: `celerant >= 1.3.0`).
+only if you actually depend on Celerant (mark Celerant as optional/recommended dependency: `celerant >= 1.3.3`, with MCglTF `>= 26.3-2.5.4`).
 
 ## Automated publishing
 
@@ -112,7 +122,7 @@ A ready script and GitHub Actions workflow are included:
 - With a Modrinth personal access token that has `PROJECT_CREATE`, `PROJECT_WRITE` and `VERSION_CREATE` scopes:
 
   ```bash
-  # Create the celerant-boombox project, upload both Fabric/NeoForge versions + 5 gallery images, request review
+  # Create the celerant-boombox project, upload both Fabric/NeoForge versions + 8 gallery images, request review
   MODRINTH_TOKEN=... python scripts/publish_modrinth.py --submit
 
   # Or upload a new version to an existing project
@@ -124,8 +134,8 @@ A ready script and GitHub Actions workflow are included:
   **Publish to Modrinth** workflow (`workflow_dispatch`). It builds/tests the jars and runs the script.
 
 Modrinth still requires account-level moderator review before a new project or version becomes public; the script
-submits the request. It also uploads the five gallery images from `docs/gallery/`; add a showcase video from the
-Modrinth dashboard afterward.
+submits the request. It syncs the eight gallery images from `docs/gallery/` (replacing the script-managed entries) and updates the
+project body/summary when `--project-id` is supplied; add a showcase video from the Modrinth dashboard afterward.
 
 ## Gallery upload order
 
@@ -134,7 +144,10 @@ Modrinth dashboard afterward.
 3. `docs/gallery/03-project-browser.png`
 4. `docs/gallery/04-playback-zoomed.png`
 5. `docs/gallery/05-wide-end-key.png`
-6. Optional: a 20–40s clip showing record → editor → preview → exported MP4 (also add it as a YouTube link/video).
+6. `docs/gallery/06-avatar-preview-wave.png`
+7. `docs/gallery/07-avatar-preview-wide.png`
+8. `docs/gallery/08-neon-blossom-mv.png`
+9. Optional: `docs/mv/neon_blossom_mv.mp4` — 22.5s dance music video rendered with Boombox.
 
 Use the same featured image and summary on CurseForge and cross-link both pages from the README and GitHub About
 homepage so search traffic consolidates.

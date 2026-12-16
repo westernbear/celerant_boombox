@@ -56,6 +56,7 @@ Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Architect
 ## Contents
 
 - [Gallery](#gallery)
+- [Example production: Neon Blossom](#example-production-neon-blossom)
 - [Features](#features)
 - [Compatibility](#compatibility)
 - [Installation](#installation)
@@ -71,15 +72,36 @@ Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Architect
 
 ## Gallery
 
-In-game editor screenshots captured at 1280×720 (GUI scale 2) while scrubbing the `gallery_demo` project:
+In-game screenshots captured at 1280×720 with the CC0 Sendagaya Shino VRM loaded through Celerant 1.3.3 +
+MCglTF 26.3-2.5.4 (editor screenshots use GUI scale 2 while scrubbing the `gallery_demo` project):
 
 | Timeline & camera inspector | Expression inspector |
 |---|---|
 | ![Timeline editor with a camera key selected](docs/gallery/01-timeline-camera.png) | ![Expression key inspector](docs/gallery/02-expression-inspector.png) |
 | **Project browser** | **Zoomed playback preview** |
 | ![Project browser overlay](docs/gallery/03-project-browser.png) | ![Zoomed timeline during preview playback](docs/gallery/04-playback-zoomed.png) |
-| **Wide end shot** | |
-| ![Wide camera view with the final key selected](docs/gallery/05-wide-end-key.png) | |
+| **Wide end shot** | **Live avatar preview — wave** |
+| ![Wide camera view with the final key selected](docs/gallery/05-wide-end-key.png) | ![Live playback preview of the loaded Shino VRM avatar waving on the cherry plaza](docs/gallery/06-avatar-preview-wave.png) |
+| **Live avatar preview — finale** | **Neon Blossom dance MV** |
+| ![Live playback preview of the loaded Shino VRM avatar during the finale](docs/gallery/07-avatar-preview-wide.png) | ![Still frame from the Neon Blossom dance music video rendered with Boombox](docs/gallery/08-neon-blossom-mv.png) |
+
+## Example production: Neon Blossom
+
+A complete 22.5s dance music video produced purely with Celerant Boombox's in-game timeline, VRM acting, caption
+and `ffmpeg` export pipeline — no external video editor or custom post-production pipeline. It follows the
+[render-cinematic-music-video](https://ai-powered.com/skills/render-cinematic-music-video) format (vertical 9:16
+1080×1920 master, three-act beat-locked choreography with hard cuts, captions with the hook on the chorus drop, and a
+brand end card) using the CC0 Sendagaya Shino avatar and CC0 music bundled under [`assets/mv/`](assets/mv/CREDITS.md).
+
+[![Neon Blossom dance MV](docs/gallery/08-neon-blossom-mv.png)](docs/mv/neon_blossom_mv.mp4)
+
+**[▶ Watch the Neon Blossom MP4](docs/mv/neon_blossom_mv.mp4)** · [Production notes & reproduction](docs/mv/neon-blossom.md)
+
+- 22.5s at 128 BPM (12 bars): intro → verse → chorus → finale pose track, timed expressions + WAV lip-sync, layered
+  VRM expressions, multiple cameras with handheld shake, DOF focus pulls, subtitles and a brand end card.
+- Rendered and encoded by Boombox: fixed-rate PNG capture, `captions.ass` burn-in, `libx264` + AAC via `ffmpeg`.
+- Assets: **Sendagaya Shino** by the VRoid Project (CC0 1.0) and **"Bouncy Hamster Dancing"** by cynicmusic
+  (CC0 1.0), trimmed to 22.5s. See [`assets/mv/CREDITS.md`](assets/mv/CREDITS.md).
 
 ## Features
 
@@ -176,21 +198,23 @@ In-game editor screenshots captured at 1280×720 (GUI scale 2) while scrubbing t
 | Fabric | Fabric Loader `0.20.1+`, Fabric API `0.169.4+26.3` |
 | NeoForge | NeoForge `26.3.0.119+` (Architectury API `22.1.7`, Fabric API `0.169.4+26.3`) |
 | Side | **Client-side** only (safe to use on singleplayer or any server) |
-| Celerant | **extended 1.3.1 build** for expression mixes, pose override, aim-IK and spring-bone control; older `1.3.0+` works with single-expression fallback (optional for camera/editor/export) |
+| Celerant | **1.3.3+** for expression mixes, pose override, aim-IK, skeleton profile and spring-bone control; older `1.3.0+` works with single-expression fallback (optional for camera/editor/export) |
+| MCglTF | **26.3-2.5.4+** (Celerant dependency) for anti-aliased toon outlines and rim lighting |
 | `ffmpeg` | Optional, on `PATH` for automatic `cinematic.mp4` encoding |
 
-Supported mods: [Celerant](https://modrinth.com/mod/celerant) (VRM avatars). Celerant's own dependencies (for
-example MCglTF, plus Fabric API / Iris / OneConfig on Fabric) are required as described on its mod page.
+Supported mods: [Celerant](https://modrinth.com/mod/celerant) (VRM avatars) **1.3.3+** with
+[MCglTF](https://modrinth.com/mod/mcgltf) **26.3-2.5.4+**. Celerant's own dependencies (MCglTF plus Fabric API / Iris /
+OneConfig on Fabric) are required as described on its mod page.
 
 ## Installation
 
 1. Install **Minecraft 26.3**, **Java 25** and either **Fabric Loader 0.20.1+** or **NeoForge 26.3**.
-2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.0+ and its dependencies if you want VRM expressions.
+2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.3+ with MCglTF 26.3-2.5.4+ and Celerant's other dependencies if you want VRM acting.
 3. Download the jar for your loader from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest),
    [Modrinth](https://modrinth.com/mod/celerant-boombox) or
    [CurseForge](https://www.curseforge.com/minecraft/mc-mods/celerant-boombox) and drop it into your `mods/` folder:
-   - Fabric: `celerant_boombox-fabric-1.0.0.jar` (requires Fabric API)
-   - NeoForge: `celerant_boombox-neoforge-1.0.0.jar`
+   - Fabric: `celerant_boombox-fabric-1.1.0.jar` (requires Fabric API)
+   - NeoForge: `celerant_boombox-neoforge-1.1.0.jar`
 4. Optional: install `ffmpeg` and make sure `ffmpeg` is on `PATH` for automatic MP4 encoding.
 5. Launch the game, join a world and press `F6` (or run `/boombox editor` / `/boombox status`).
 
@@ -483,8 +507,8 @@ On Windows use `gradlew.bat` instead of `sh gradlew`.
 
 Outputs:
 
-- `fabric/build/libs/celerant_boombox-fabric-1.0.0.jar`
-- `neoforge/build/libs/celerant_boombox-neoforge-1.0.0.jar`
+- `fabric/build/libs/celerant_boombox-fabric-1.1.0.jar`
+- `neoforge/build/libs/celerant_boombox-neoforge-1.1.0.jar`
 
 The client GameTests cover:
 
@@ -507,10 +531,11 @@ The client GameTests cover:
 - `FrameExporter` frame-count/path planning, direct PNG capture and the full `/boombox export` frame-capture
   lifecycle; ffmpeg encoding runs when `ffmpeg` is on `PATH`.
 - `CelerantBridge` graceful behavior without Celerant, plus a live Celerant runtime integration test when Celerant
-  and a fixture are supplied (`-PboomboxCelerantJar=... -PboomboxCelerantApiJar=... -PboomboxMcgltf*=...
+  1.3.3 and a fixture are supplied (`-PboomboxCelerantJar=... -PboomboxCelerantApiJar=... -PboomboxMcgltf*=...
   -PboomboxCelerantFixture=...`): loads a real VRM, verifies expression mixing, manual pose override with translation
   deltas, actual avatar `skeletonProfile()` joints, spring-bone physics enable/restore and playback cleanup. This
-  combined run is exercised on **both Fabric and NeoForge** (NeoForge `26.3.0.119` + Architectury `22.1.7`).
+  combined run is exercised on **both Fabric and NeoForge** (NeoForge `26.3.0.119` + Architectury `22.1.7`) with
+  Celerant 1.3.3 + MCglTF 26.3-2.5.4.
 
 Unit tests (48) cover timeline sampling, extended easings, multi-camera shot cuts/blends, follow/look-at/shake
 modifiers with entity targets and stateful damping, layered/faded expressions, pose blending + procedural gesture
@@ -536,8 +561,24 @@ Fabric GameTests use Loom's `fabricApi.configureTests` client GameTest source se
 The gallery screenshots and social preview are reproducible:
 
 ```bash
-# Rebuild the README gallery from a real Fabric client GameTest run (optional property; normal tests do not write files)
-./gradlew :fabric:runClientGameTest -PboomboxGalleryDir="$PWD/docs/gallery"
+# Rebuild the README gallery from a real Fabric client GameTest run (normal tests do not write files)
+./gradlew :fabric:runClientGameTest -PboomboxGalleryDir="$PWD/docs/gallery" \
+  -PboomboxGalleryAvatar="$PWD/assets/mv/shino.vrm" \
+  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.3.jar \
+  -PboomboxCelerantApiJar=/path/to/celerant-api-26.3-1.3.3.jar \
+  -PboomboxMcgltfApi=/path/to/mcgltf-api-26.3-26.3-2.5.4.jar \
+  -PboomboxMcgltfCommon=/path/to/mcgltf-common-26.3-26.3-2.5.4.jar \
+  -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar
+
+# Render the Neon Blossom dance MV (header/full props in docs/mv/neon-blossom.md)
+./gradlew :fabric:runClientGameTest -PboomboxMvDir="$PWD/docs/mv" \
+  -PboomboxMvAssetDir="$PWD/assets/mv" \
+  -PboomboxCelerantFixture="$PWD/assets/mv/shino.vrm" \
+  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.3.jar \
+  -PboomboxCelerantApiJar=/path/to/celerant-api-26.3-1.3.3.jar \
+  -PboomboxMcgltfApi=/path/to/mcgltf-api-26.3-26.3-2.5.4.jar \
+  -PboomboxMcgltfCommon=/path/to/mcgltf-common-26.3-26.3-2.5.4.jar \
+  -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar
 
 # Rebuild icon.png (Fabric + NeoForge resources) and docs/social-preview.png (requires Pillow)
 python scripts/generate_brand_assets.py
@@ -560,7 +601,9 @@ keys to drive the avatar; without it, expression keys are still stored/edited an
 
 **My export has PNG frames but no `cinematic.mp4`?**
 Install `ffmpeg` and make sure `ffmpeg -version` works in a terminal, then restart Minecraft so `PATH` is refreshed.
-The frame sequence is kept under `boombox/exports/<shot>-<timestamp>/frames/`.
+The frame sequence is kept under `boombox/exports/<shot>-<timestamp>/frames/`. Subtitle burn-in needs an `ffmpeg`
+build with the `subtitles` filter (libass); distro builds without libass can encode the video by disabling
+`render subtitles off`, but captions will not be burned into the MP4.
 
 **`F6` does not open the editor?**
 Join a world first and stop recording/playback/export (`/boombox stop`). If another mod binds `F6`, rebind
@@ -582,7 +625,7 @@ It is a client-side mod and runs on any server (avatar/expressions are local to 
 not required.
 
 **Do layered expressions show at the same time on my avatar?**
-Yes with the extended Celerant 1.3.1 build: `setExpressions(Map)` applies all active expressions together and
+Yes with Celerant 1.3.3+: `setExpressions(Map)` applies all active expressions together and
 honours VRM 1.0 `isBinary` / `overrideMouth` / `overrideBlink` / `overrideLookAt`. Older Celerant builds lack that
 hook, so Boombox falls back to the single strongest active expression. Model-specific names and VRM 0.x/1.0 vowel
 names are both supported.
@@ -606,9 +649,9 @@ waveform analysis.
   (MMD IK/dummy bones and morph groups are not). IK calibrates against Celerant's actual avatar skeleton profile;
   without Celerant (or on older Celerant builds) it falls back to approximate humanoid proportions. Pose/gesture
   presets are authored Euler deltas.
-- Celerant integration uses reflection so the mod stays optional; the extended hooks require the modified Celerant
-  1.3.1 API/runtime (built in `E:\ProjectStorage\Minecraft\celerant`). Live Celerant + VRM integration GameTests
-  pass on both Fabric and NeoForge (NeoForge `26.3.0.119` with Architectury `22.1.7`).
+- Celerant integration uses reflection so the mod stays optional; expression mixes, pose override, skeleton profile
+  and spring-bone hooks are provided by Celerant **1.3.3+** and MCglTF **26.3-2.5.4+**. Live Celerant + VRM
+  integration GameTests pass on both Fabric and NeoForge (NeoForge `26.3.0.119` with Architectury `22.1.7`).
 - Follow/look-at resolve `player`, `entity:<uuid>`, `nearest[:radius]` and `type:<id>[:radius]` on the live client
   world. Damping is exponential stateful smoothing reset on seek/playback start/export boundary; pure project sampling
   stays stateless and deterministic.
@@ -641,4 +684,6 @@ If Boombox helps your VRM shots, starring the repository and sharing your clips 
   Blender and Cascadeur (see [docs/research/tool-feature-research.md](docs/research/tool-feature-research.md)); built
   for [Celerant](https://modrinth.com/mod/celerant) VRM avatars. Not affiliated with or endorsed by any of these
   projects.
+- **MV assets:** Sendagaya Shino by the VRoid Project (CC0 1.0) and "Bouncy Hamster Dancing" by cynicmusic
+  (CC0 1.0), trimmed for the 128 BPM edit — see [assets/mv/CREDITS.md](assets/mv/CREDITS.md).
 - **Not an official Minecraft product.** Not approved by or associated with Mojang or Microsoft.

@@ -4,9 +4,22 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-16
 
 ### Added
+
+- **Celerant 1.3.3 + MCglTF 26.3-2.5.4 integration**: documented compatibility, Fabric/NeoForge optional dependency
+  metadata (`celerant >= 1.3.3`), version properties, and combined Fabric/NeoForge GameTests verified against the
+  upstream Celerant 1.3.3 / MCglTF 26.3-2.5.4 release jars (anti-aliased toon outlines/rim from MCglTF 2.5.4).
+- **Real-avatar gallery**: `GalleryCapture` now copies and loads the CC0 Sendagaya Shino VRM through Celerant, places
+  it on the cherry plaza, drives the avatar with the mod's pose/expression tracks, and captures live playback and
+  editor screenshots with the avatar visible (`docs/gallery/06-avatar-preview-wave.png`,
+  `docs/gallery/07-avatar-preview-wide.png`).
+- **Neon Blossom dance MV** (produced with the `render-cinematic-music-video` skill workflow using only Boombox's
+  in-game timeline, VRM acting, caption and ffmpeg export pipeline): 22.5s / 128 BPM / 9:16 1080x1920 vertical master
+  with 12-bar three-act choreography, beat-locked hard cuts, layered expressions and lip-sync, hook caption on the
+  chorus drop, brand end card, and bundled CC0 Shino VRM + CC0 music assets under `assets/mv/`.
+- CurseForge description export (`docs/publishing/curseforge-description.md`) with real-avatar gallery and MV still.
 
 - Multi-camera projects (`cameras`, `cameraModifiers`) and a shot track (`shots`) with hard cuts (`blendIn` 0) and
   eased camera-transform blends, modelled on Unreal's Camera Cut Track and Unity Cinemachine Shot Clips.
@@ -44,7 +57,7 @@ All notable changes to this project are documented here. The format is based on
 - Non-WAV live audio preview via ffmpeg-to-WAV caching; `ffmpeg` muxing follows time dilation with `atempo`.
 - Extended Celerant integration hooks used through reflection: `setExpressions(Map)`, `setPoseOverride(Map)`,
   `clearPoseOverride`, `springBonesEnabled` and `setSpringBoneEnabled`.
-- Live Celerant runtime integration GameTest (real modified Celerant jar + generated minimal VRM fixture) on **both
+- Live Celerant runtime integration GameTest (real Celerant 1.3.3 jar + VRM fixture) on **both
   Fabric and NeoForge**, plus an optional staging harness (`-PboomboxCelerantJar`, `-PboomboxCelerantFixture`, ...).
 - VMD (MikuMikuDance) importer (`/boombox import vmd <file> [all|camera|motion|morph]`): parses Shift-JIS bone/morph
   names, converts camera keys, maps morph names to VRM 1.0/0.x expressions and resamples bone rotations into slerped
@@ -79,6 +92,13 @@ All notable changes to this project are documented here. The format is based on
 - Gallery demo project now includes wave pose, camera-gaze aim, focus pulls and the SHOT track; gallery screenshots
   regenerated.
 
+### Changed
+
+- Version bumped to `1.1.0`; README, Modrinth listing kit, CurseForge description and research notes updated for
+  Celerant 1.3.3 / MCglTF 26.3-2.5.4, the live-avatar gallery, and the Neon Blossom MV.
+
+
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
@@ -104,4 +124,5 @@ All notable changes to this project are documented here. The format is based on
 
 - Rolling the camera no longer overwrites yaw/pitch orientation (roll is now composed onto the view rotation).
 
+[1.1.0]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.1.0
 [1.0.0]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.0.0

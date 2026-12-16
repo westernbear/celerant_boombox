@@ -37,8 +37,8 @@ PROJECT_TYPE = "mod"
 SLUG = "celerant-boombox"
 TITLE = "Celerant Boombox"
 SUMMARY = (
-    "Cinematic camera paths + VRM expression tracks for Celerant avatars. "
-    "In-game timeline editor, live preview, PNG/MP4 export. Fabric + NeoForge, Minecraft 26.3."
+    "Multi-camera cinematic recorder + VRM acting timeline for Celerant avatars "
+    "(expressions, poses, IK, VMD). Editor, live preview, PNG/MP4 export. Fabric + NeoForge, MC 26.3."
 )
 SOURCE_URL = "https://github.com/westernbear/celerant_boombox"
 ISSUES_URL = "https://github.com/westernbear/celerant_boombox/issues"
@@ -182,10 +182,39 @@ GALLERY = [
      "Zoomed timeline with live camera preview during editor playback.", False),
     ("05-wide-end-key.png", "Wide end shot",
      "Wide camera view with the final keyframe selected.", False),
+    ("06-avatar-preview-wave.png", "Live preview with the loaded Shino VRM avatar",
+     "Boombox playback preview driving the CC0 Sendagaya Shino VRM avatar with expression and pose tracks.", False),
+    ("07-avatar-preview-wide.png", "Live preview - finale pose",
+     "Wide live preview of the loaded Shino VRM avatar during the finale pose.", False),
+    ("08-neon-blossom-mv.png", "Neon Blossom dance music video",
+     "Still frame from the 22.5s Neon Blossom dance MV rendered in-game with Boombox.", False),
 ]
 
 
+def update_project(token: str, project_id: str, body: str) -> None:
+    payload = json.dumps({"body": body, "description": SUMMARY}).encode("utf-8")
+    try:
+        request_json("PATCH", f"/project/{project_id}", token, payload, "application/json")
+        print(f"Updated Modrinth project {project_id} body/summary")
+    except SystemExit as error:
+        print(f"  warning: could not update project body ({error}); continuing with version upload")
+
+
 def upload_gallery(token: str, project_id: str) -> None:
+    # Replace the gallery images this script owns; leave unrelated user uploads alone.
+    managed_titles = {title for _, title, _, _ in GALLERY}
+    try:
+        existing = request_json("GET", f"/project/{project_id}/gallery", token)
+    except SystemExit:
+        existing = []
+    if isinstance(existing, list):
+        for image in existing:
+            if isinstance(image, dict) and image.get("title") in managed_titles and image.get("id"):
+                try:
+                    request_json("DELETE", f"/project/{project_id}/gallery/{image['id']}", token)
+                    print(f"  removed previous gallery image: {image.get('title')}")
+                except SystemExit as error:
+                    print(f"  warning: could not remove gallery image {image.get('id')}: {error}")
     for ordering, (filename, title, description, featured) in enumerate(GALLERY, start=1):
         path = ROOT / "docs" / "gallery" / filename
         if not path.is_file():
@@ -263,6 +292,9 @@ def main() -> None:
     if not project_id:
         project_id = create_project(token, version, body, icon)
         created = True
+
+    if not created:
+        update_project(token, project_id, body)
 
     for loader, jar in jars.items():
         upload_version(token, project_id, version, loader, jar, changelog)

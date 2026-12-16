@@ -33,7 +33,7 @@ repositories {
 
 dependencies {
     neoForge "net.neoforged:neoforge:$rootProject.neoforge_version"
-    // Optional local Celerant integration run:
+    // Optional local Celerant 1.3.3 + MCglTF 26.3-2.5.4 integration run:
     //   -PboomboxCelerantJar=... -PboomboxMcgltfApi=... -PboomboxMcgltfCommon=... -PboomboxMcgltfNeoForge=...
     if (providers.gradleProperty('boomboxCelerantJar').isPresent()
             && providers.gradleProperty('boomboxMcgltfNeoForge').isPresent()) {
@@ -108,6 +108,12 @@ tasks.named('runClientGameTest') {
     if (project.hasProperty('boomboxCelerantFixture')) {
         systemProperty 'celerant_boombox.celerantFixture', project.property('boomboxCelerantFixture').toString()
     }
+    if (project.hasProperty('boomboxGalleryDir')) {
+        systemProperty 'celerant_boombox.galleryDir', project.property('boomboxGalleryDir').toString()
+    }
+    if (project.hasProperty('boomboxGalleryAvatar')) {
+        systemProperty 'celerant_boombox.galleryAvatar', project.property('boomboxGalleryAvatar').toString()
+    }
     if (project.hasProperty('boomboxMvDir')) {
         systemProperty 'celerant_boombox.mvDir', project.property('boomboxMvDir').toString()
     }
@@ -122,6 +128,12 @@ tasks.named('runClientGameTest') {
     }
     if (project.hasProperty('boomboxMvHeight')) {
         systemProperty 'celerant_boombox.mvHeight', project.property('boomboxMvHeight').toString()
+    }
+    if (project.hasProperty('boomboxMvOutWidth')) {
+        systemProperty 'celerant_boombox.mvOutWidth', project.property('boomboxMvOutWidth').toString()
+    }
+    if (project.hasProperty('boomboxMvOutHeight')) {
+        systemProperty 'celerant_boombox.mvOutHeight', project.property('boomboxMvOutHeight').toString()
     }
 }
 
