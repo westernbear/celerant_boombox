@@ -52,7 +52,7 @@ pipeline using the CC0 Sendagaya Shino VRM and CC0 music bundled in `assets/mv/`
 
 ### VRM acting & motion
 - **Layered expressions** with timed duration and fade envelopes
-  - Celerant 1.3.3+ runtime applies full expression mixes with VRM 1.0 `isBinary`, `overrideMouth`, `overrideBlink` and `overrideLookAt` rules
+  - Celerant 1.3.4+ runtime applies full expression mixes with VRM 1.0 `isBinary`, `overrideMouth`, `overrideBlink` and `overrideLookAt` rules
   - Older Celerant builds fall back to the strongest active expression
 - **Humanoid pose gestures**: `idle`, `wave`, `bow`, `cheer`, `point`, `think`, `dramatic`, `dance`, procedural motion loops, and custom per-bone Euler deltas
 - **Procedural ragdoll** animation: impulse-driven stumble that settles into a limp pose while spring bones simulate hair/cloth
@@ -100,7 +100,7 @@ pipeline using the CC0 Sendagaya Shino VRM and CC0 music bundled in `assets/mv/`
 | Fabric | Fabric Loader `0.20.1+`, Fabric API `0.169.4+26.3` |
 | NeoForge | NeoForge `26.3.0.119+` |
 | Side | **Client-side only** — safe on singleplayer or any server |
-| Celerant | Optional; **1.3.3+** recommended for expression mixes, poses, IK profile and spring-bone control |
+| Celerant | Optional; **1.3.4+** recommended for expression mixes, poses, IK profile and spring-bone control |
 | MCglTF | **26.3-2.5.4+** (Celerant dependency) for anti-aliased toon outlines and rim lighting |
 | ffmpeg | Optional, on `PATH` for automatic MP4 encoding and non-WAV preview cache |
 
@@ -108,10 +108,10 @@ pipeline using the CC0 Sendagaya Shino VRM and CC0 music bundled in `assets/mv/`
 
 1. Install **Minecraft 26.3**, **Java 25**, and either **Fabric** or **NeoForge**.
 2. Download the jar for your loader and place it in `mods/`:
-   - Fabric: `celerant_boombox-fabric-1.1.0.jar`
-   - NeoForge: `celerant_boombox-neoforge-1.1.0.jar`
+   - Fabric: `celerant_boombox-fabric-1.1.1.jar`
+   - NeoForge: `celerant_boombox-neoforge-1.1.1.jar`
 3. Fabric users also need **Fabric API**.
-4. For VRM acting, install [Celerant](https://www.curseforge.com/minecraft/mc-mods/celerant) **1.3.3+** and MCglTF **26.3-2.5.4+** plus Celerant's other dependencies (Fabric API / Iris / OneConfig on Fabric).
+4. For VRM acting, install [Celerant](https://www.curseforge.com/minecraft/mc-mods/celerant) **1.3.4+** and [MCglTF 26.3-2.5.4](https://github.com/westernbear/MCglTF/releases/tag/v26.3-2.5.4) plus Celerant's other dependencies (Fabric API / Iris / Sodium / OneConfig on Fabric).
 5. Optional: install `ffmpeg` and make sure `ffmpeg -version` works in a terminal.
 6. Launch the game, join a world, and press `F6` or run `/boombox status`.
 
@@ -190,7 +190,7 @@ Everything is stored inside your Minecraft game directory:
 - **World clips** reconstruct client-observed entity transforms and block states at 20 Hz. Raw server network packets, inventories, sounds, particles and entities outside the recorded radius are not captured.
 - **VMD import** covers camera keys, morph expressions, bone rotations and translations with Bezier interpolation curves; MMD IK/dummy bones and morph groups are not imported.
 - **IK** uses Celerant's actual avatar skeleton profile when available and falls back to approximate humanoid proportions otherwise.
-- **Celerant integration** is optional and reflection-based. Expression mixes, pose override, skeleton profile and spring-bone hooks require Celerant 1.3.3+ (with MCglTF 26.3-2.5.4+); older builds fall back to single-expression rendering without pose override.
+- **Celerant integration** is optional and reflection-based. Expression mixes, pose override, skeleton profile and spring-bone hooks require Celerant 1.3.4+ (with MCglTF 26.3-2.5.4+).
 - **Damping** is exponential and resets on seek/playback/export start so sequential exports stay deterministic.
 - Export renders live game frames; keep the game window focused and avoid opening screens, chat or pause menus while capturing.
 

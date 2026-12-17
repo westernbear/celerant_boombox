@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-17
+
+### Changed
+
+- Target Celerant 1.3.4 with MCglTF 26.3-2.5.4 for VRM acting on Minecraft 26.3. Celerant 1.3.4 reduces
+  repeated CPU skinning and spring-bone calculations during playback. Camera, editor and export still work
+  without either mod. NeoForge checks the version of each optional mod when installed.
+- Generate both loaders' dependency metadata from the same version properties. Local integration runs now use
+  the two loader-specific release jars without separate API or common jars.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added
@@ -124,5 +134,6 @@ All notable changes to this project are documented here. The format is based on
 
 - Rolling the camera no longer overwrites yaw/pitch orientation (roll is now composed onto the view rotation).
 
+[1.1.1]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.1.1
 [1.1.0]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.1.0
 [1.0.0]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.0.0
