@@ -110,7 +110,9 @@ Three in-game views of the VRoid avatar used in *Last Light*: a sunset close-up,
 facial expression in the Boombox timeline. Celerant loads the avatar; Boombox's camera, pose and expression tracks
 frame and animate it.
 
-![VRoid avatar in a Boombox camera close-up on a Minecraft stage at sunset](docs/gallery/last-light-sunset.png)
+[![VRoid avatar in a Boombox camera close-up on a Minecraft stage at sunset](docs/gallery/last-light-sunset.png)](https://github.com/westernbear/celerant_boombox/releases/download/showcase-last-light/last-light.mp4)
+
+**[Download the Last Light MP4](https://github.com/westernbear/celerant_boombox/releases/download/showcase-last-light/last-light.mp4)** · [Showcase release and checksum](https://github.com/westernbear/celerant_boombox/releases/tag/showcase-last-light)
 
 | Dance wide shot | Expression key in the editor |
 |---|---|
