@@ -30,6 +30,9 @@
     "fabric-api": "*"
   },
   "recommends": {
-    "celerant": ">=1.3.3"
+    "celerant": ">=${celerant_version}"
+  },
+  "suggests": {
+    "mcgltf": ">=${mcgltf_version}"
   }
 }

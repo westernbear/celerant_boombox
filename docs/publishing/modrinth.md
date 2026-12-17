@@ -44,7 +44,7 @@ Built for Minecraft 26.3 / Java 25 on Fabric and NeoForge (client-side).
 
 - **Cinematic camera system** — multi-camera tracks, shot cuts/eased blends, cubic Hermite paths, follow/look-at/
   world-waypoint rigs, entity/selector targets with damping, handheld/impact shake and extended easings.
-- **VRM acting for Celerant 1.3.3+** — layered expression mixes with VRM 1.0 override rules, humanoid pose presets
+- **VRM acting for Celerant 1.3.4+** — layered expression mixes with VRM 1.0 override rules, humanoid pose presets
   and custom bone deltas, procedural ragdoll, hand/foot two-bone IK calibrated from the avatar skeleton, head/neck
   aim IK, VMD camera/morph/motion import with Bezier curves, root motion and spring-bone physics control.
 - **In-game timeline editor** — press `F6` (or run `/boombox editor`): camera/expression/shot tracks, drag-to-retime,
@@ -80,11 +80,11 @@ music (`assets/mv/`). See the README for the stills and MP4 link.
 ## Installation
 
 1. Install Minecraft 26.3, Java 25 and Fabric Loader 0.20.1+ or NeoForge 26.3.
-2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.3+ with MCglTF 26.3-2.5.4+ and its other dependencies
-   (Fabric: Fabric API, Iris, OneConfig; NeoForge: MCglTF).
+2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.4+ with [MCglTF 26.3-2.5.4](https://github.com/westernbear/MCglTF/releases/tag/v26.3-2.5.4) and its other dependencies
+   (Fabric: Fabric API, Iris, Sodium, OneConfig; NeoForge: MCglTF).
 3. Download the jar for your loader and drop it into `mods/`:
-   - `celerant_boombox-fabric-1.1.0.jar` (Fabric)
-   - `celerant_boombox-neoforge-1.1.0.jar` (NeoForge)
+   - `celerant_boombox-fabric-1.1.1.jar` (Fabric)
+   - `celerant_boombox-neoforge-1.1.1.jar` (NeoForge)
 4. Optional: install `ffmpeg` and put it on `PATH` for automatic `cinematic.mp4` encoding.
 
 All commands are client-side (`/boombox ...`). In-game help: `/boombox status`, `/boombox editor`.
@@ -106,12 +106,12 @@ Upload from the GitHub Release for the tag:
 
 | Loader | File | Game versions | Release channel |
 |---|---|---|---|
-| Fabric | `celerant_boombox-fabric-1.1.0.jar` | 26.3 | Release |
-| NeoForge | `celerant_boombox-neoforge-1.1.0.jar` | 26.3 | Release |
+| Fabric | `celerant_boombox-fabric-1.1.1.jar` | 26.3 | Release |
+| NeoForge | `celerant_boombox-neoforge-1.1.1.jar` | 26.3 | Release |
 
 Do **not** upload `*-sources.jar` or `*-dev.jar`. Paste the matching section of
 [`CHANGELOG.md`](../../CHANGELOG.md) as the version changelog and link the GitHub Release as a dependency/companion
-only if you actually depend on Celerant (mark Celerant as optional/recommended dependency: `celerant >= 1.3.3`, with MCglTF `>= 26.3-2.5.4`).
+only if you actually depend on Celerant (mark Celerant as optional/recommended dependency: `celerant >= 1.3.4`, with MCglTF `>= 26.3-2.5.4`).
 
 ## Automated publishing
 

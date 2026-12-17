@@ -196,25 +196,27 @@ brand end card) using the CC0 Sendagaya Shino avatar and CC0 music bundled under
 | Minecraft | Java Edition **26.3** |
 | Java | **25** |
 | Fabric | Fabric Loader `0.20.1+`, Fabric API `0.169.4+26.3` |
-| NeoForge | NeoForge `26.3.0.119+` (Architectury API `22.1.7`, Fabric API `0.169.4+26.3`) |
+| NeoForge | NeoForge `26.3.0.119+` |
 | Side | **Client-side** only (safe to use on singleplayer or any server) |
-| Celerant | **1.3.3+** for expression mixes, pose override, aim-IK, skeleton profile and spring-bone control; older `1.3.0+` works with single-expression fallback (optional for camera/editor/export) |
+| Celerant | **1.3.4+** for expression mixes, pose override, aim-IK, skeleton profile and spring-bone control (optional for camera/editor/export) |
 | MCglTF | **26.3-2.5.4+** (Celerant dependency) for anti-aliased toon outlines and rim lighting |
 | `ffmpeg` | Optional, on `PATH` for automatic `cinematic.mp4` encoding |
 
-Supported mods: [Celerant](https://modrinth.com/mod/celerant) (VRM avatars) **1.3.3+** with
-[MCglTF](https://modrinth.com/mod/mcgltf) **26.3-2.5.4+**. Celerant's own dependencies (MCglTF plus Fabric API / Iris /
-OneConfig on Fabric) are required as described on its mod page.
+Supported mods: [Celerant](https://modrinth.com/mod/celerant) (VRM avatars) **1.3.4+** with
+[MCglTF](https://github.com/westernbear/MCglTF/releases/tag/v26.3-2.5.4) **26.3-2.5.4+**. Celerant's own dependencies (MCglTF plus Fabric API / Iris /
+Sodium / OneConfig on Fabric) are required as described on its mod page.
+Use the matching loader jars from westernbear's MCglTF release. No separate API or common jars are needed.
+On NeoForge, update both optional mods together if installed.
 
 ## Installation
 
 1. Install **Minecraft 26.3**, **Java 25** and either **Fabric Loader 0.20.1+** or **NeoForge 26.3**.
-2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.3+ with MCglTF 26.3-2.5.4+ and Celerant's other dependencies if you want VRM acting.
+2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.4+ with MCglTF 26.3-2.5.4+ and Celerant's other dependencies if you want VRM acting.
 3. Download the jar for your loader from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest),
    [Modrinth](https://modrinth.com/mod/celerant-boombox) or
    [CurseForge](https://www.curseforge.com/minecraft/mc-mods/celerant-boombox) and drop it into your `mods/` folder:
-   - Fabric: `celerant_boombox-fabric-1.1.0.jar` (requires Fabric API)
-   - NeoForge: `celerant_boombox-neoforge-1.1.0.jar`
+   - Fabric: `celerant_boombox-fabric-1.1.1.jar` (requires Fabric API)
+   - NeoForge: `celerant_boombox-neoforge-1.1.1.jar`
 4. Optional: install `ffmpeg` and make sure `ffmpeg` is on `PATH` for automatic MP4 encoding.
 5. Launch the game, join a world and press `F6` (or run `/boombox editor` / `/boombox status`).
 
@@ -507,8 +509,8 @@ On Windows use `gradlew.bat` instead of `sh gradlew`.
 
 Outputs:
 
-- `fabric/build/libs/celerant_boombox-fabric-1.1.0.jar`
-- `neoforge/build/libs/celerant_boombox-neoforge-1.1.0.jar`
+- `fabric/build/libs/celerant_boombox-fabric-1.1.1.jar`
+- `neoforge/build/libs/celerant_boombox-neoforge-1.1.1.jar`
 
 The client GameTests cover:
 
@@ -531,11 +533,11 @@ The client GameTests cover:
 - `FrameExporter` frame-count/path planning, direct PNG capture and the full `/boombox export` frame-capture
   lifecycle; ffmpeg encoding runs when `ffmpeg` is on `PATH`.
 - `CelerantBridge` graceful behavior without Celerant, plus a live Celerant runtime integration test when Celerant
-  1.3.3 and a fixture are supplied (`-PboomboxCelerantJar=... -PboomboxCelerantApiJar=... -PboomboxMcgltf*=...
+  1.3.4 and a fixture are supplied (`-PboomboxCelerantJar=... -PboomboxMcgltf*=...
   -PboomboxCelerantFixture=...`): loads a real VRM, verifies expression mixing, manual pose override with translation
   deltas, actual avatar `skeletonProfile()` joints, spring-bone physics enable/restore and playback cleanup. This
   combined run is exercised on **both Fabric and NeoForge** (NeoForge `26.3.0.119` + Architectury `22.1.7`) with
-  Celerant 1.3.3 + MCglTF 26.3-2.5.4.
+  Celerant 1.3.4 + MCglTF 26.3-2.5.4.
 
 Unit tests (48) cover timeline sampling, extended easings, multi-camera shot cuts/blends, follow/look-at/shake
 modifiers with entity targets and stateful damping, layered/faded expressions, pose blending + procedural gesture
@@ -564,20 +566,14 @@ The gallery screenshots and social preview are reproducible:
 # Rebuild the README gallery from a real Fabric client GameTest run (normal tests do not write files)
 ./gradlew :fabric:runClientGameTest -PboomboxGalleryDir="$PWD/docs/gallery" \
   -PboomboxGalleryAvatar="$PWD/assets/mv/shino.vrm" \
-  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.3.jar \
-  -PboomboxCelerantApiJar=/path/to/celerant-api-26.3-1.3.3.jar \
-  -PboomboxMcgltfApi=/path/to/mcgltf-api-26.3-26.3-2.5.4.jar \
-  -PboomboxMcgltfCommon=/path/to/mcgltf-common-26.3-26.3-2.5.4.jar \
+  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.4.jar \
   -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar
 
 # Render the Neon Blossom dance MV (header/full props in docs/mv/neon-blossom.md)
 ./gradlew :fabric:runClientGameTest -PboomboxMvDir="$PWD/docs/mv" \
   -PboomboxMvAssetDir="$PWD/assets/mv" \
   -PboomboxCelerantFixture="$PWD/assets/mv/shino.vrm" \
-  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.3.jar \
-  -PboomboxCelerantApiJar=/path/to/celerant-api-26.3-1.3.3.jar \
-  -PboomboxMcgltfApi=/path/to/mcgltf-api-26.3-26.3-2.5.4.jar \
-  -PboomboxMcgltfCommon=/path/to/mcgltf-common-26.3-26.3-2.5.4.jar \
+  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.4.jar \
   -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar
 
 # Rebuild icon.png (Fabric + NeoForge resources) and docs/social-preview.png (requires Pillow)
@@ -625,9 +621,9 @@ It is a client-side mod and runs on any server (avatar/expressions are local to 
 not required.
 
 **Do layered expressions show at the same time on my avatar?**
-Yes with Celerant 1.3.3+: `setExpressions(Map)` applies all active expressions together and
-honours VRM 1.0 `isBinary` / `overrideMouth` / `overrideBlink` / `overrideLookAt`. Older Celerant builds lack that
-hook, so Boombox falls back to the single strongest active expression. Model-specific names and VRM 0.x/1.0 vowel
+Yes with Celerant 1.3.4+: `setExpressionMix(Map)` applies all active expressions together and
+honours VRM 1.0 `isBinary` / `overrideMouth` / `overrideBlink` / `overrideLookAt`. If that hook is unavailable,
+Boombox falls back to the single strongest active expression. Model-specific names and VRM 0.x/1.0 vowel
 names are both supported.
 
 **Can I use non-WAV audio?**
@@ -650,7 +646,7 @@ waveform analysis.
   without Celerant (or on older Celerant builds) it falls back to approximate humanoid proportions. Pose/gesture
   presets are authored Euler deltas.
 - Celerant integration uses reflection so the mod stays optional; expression mixes, pose override, skeleton profile
-  and spring-bone hooks are provided by Celerant **1.3.3+** and MCglTF **26.3-2.5.4+**. Live Celerant + VRM
+  and spring-bone hooks are provided by Celerant **1.3.4+** and MCglTF **26.3-2.5.4+**. Live Celerant + VRM
   integration GameTests pass on both Fabric and NeoForge (NeoForge `26.3.0.119` with Architectury `22.1.7`).
 - Follow/look-at resolve `player`, `entity:<uuid>`, `nearest[:radius]` and `type:<id>[:radius]` on the live client
   world. Damping is exponential stateful smoothing reset on seek/playback start/export boundary; pure project sampling

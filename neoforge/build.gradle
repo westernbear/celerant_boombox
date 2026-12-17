@@ -33,13 +33,11 @@ repositories {
 
 dependencies {
     neoForge "net.neoforged:neoforge:$rootProject.neoforge_version"
-    // Optional local Celerant 1.3.3 + MCglTF 26.3-2.5.4 integration run:
-    //   -PboomboxCelerantJar=... -PboomboxMcgltfApi=... -PboomboxMcgltfCommon=... -PboomboxMcgltfNeoForge=...
+    // Use the two release jars for this loader. Both bundle their API classes.
+    //   -PboomboxCelerantJar=... -PboomboxMcgltfNeoForge=...
     if (providers.gradleProperty('boomboxCelerantJar').isPresent()
             && providers.gradleProperty('boomboxMcgltfNeoForge').isPresent()) {
         runtimeOnly files(providers.gradleProperty('boomboxCelerantJar').get())
-        runtimeOnly files(providers.gradleProperty('boomboxMcgltfApi').get())
-        runtimeOnly files(providers.gradleProperty('boomboxMcgltfCommon').get())
         runtimeOnly files(providers.gradleProperty('boomboxMcgltfNeoForge').get())
     }
 
@@ -138,10 +136,12 @@ tasks.named('runClientGameTest') {
 }
 
 processResources {
-    inputs.property 'version', project.version
+    def metadata = [version: project.version, celerant_version: rootProject.celerant_version,
+                    mcgltf_version: rootProject.mcgltf_version]
+    inputs.properties(metadata)
 
     filesMatching('META-INF/neoforge.mods.toml') {
-        expand version: inputs.properties.version
+        expand(metadata)
     }
 }
 

@@ -47,14 +47,11 @@ script written for this video rather than speech-recognition timings.
 
 ## Reproduction
 
-Build the jar and run the client GameTest with Celerant 1.3.3 + MCglTF 26.3-2.5.4 and the optional MV properties:
+Build the jar and run the client GameTest with Celerant 1.3.4 + MCglTF 26.3-2.5.4 and the optional MV properties:
 
 ```bash
 ./gradlew :fabric:runClientGameTest \
-  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.3.jar \
-  -PboomboxCelerantApiJar=/path/to/celerant-api-26.3-1.3.3.jar \
-  -PboomboxMcgltfApi=/path/to/mcgltf-api-26.3-26.3-2.5.4.jar \
-  -PboomboxMcgltfCommon=/path/to/mcgltf-common-26.3-26.3-2.5.4.jar \
+  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.4.jar \
   -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar \
   -PboomboxCelerantFixture="$PWD/assets/mv/shino.vrm" \
   -PboomboxMvDir="$PWD/docs/mv" \

@@ -26,7 +26,7 @@ configurations {
 
 repositories {
     if (providers.gradleProperty('boomboxCelerantJar').isPresent()
-            && providers.gradleProperty('boomboxCelerantApiJar').isPresent()) {
+            && providers.gradleProperty('boomboxMcgltfFabric').isPresent()) {
         maven {
             name = 'Modrinth'
             url = uri('https://api.modrinth.com/maven')
@@ -42,14 +42,11 @@ repositories {
 
 dependencies {
     implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
-    // Optional local Celerant 1.3.3 + MCglTF 26.3-2.5.4 integration run:
-    //   -PboomboxCelerantJar=... -PboomboxCelerantApiJar=... -PboomboxMcgltfApi=... -PboomboxMcgltfCommon=... -PboomboxMcgltfFabric=...
+    // Use the two release jars for this loader. Both bundle their API classes.
+    //   -PboomboxCelerantJar=... -PboomboxMcgltfFabric=...
     if (providers.gradleProperty('boomboxCelerantJar').isPresent()
-            && providers.gradleProperty('boomboxCelerantApiJar').isPresent()) {
+            && providers.gradleProperty('boomboxMcgltfFabric').isPresent()) {
         runtimeOnly files(providers.gradleProperty('boomboxCelerantJar').get())
-        runtimeOnly files(providers.gradleProperty('boomboxCelerantApiJar').get())
-        runtimeOnly files(providers.gradleProperty('boomboxMcgltfApi').get())
-        runtimeOnly files(providers.gradleProperty('boomboxMcgltfCommon').get())
         runtimeOnly files(providers.gradleProperty('boomboxMcgltfFabric').get())
         runtimeOnly "maven.modrinth:iris:1.12.3+26.3-fabric"
         runtimeOnly "net.caffeinemc:sodium-fabric:0.9.4+mc26.3"
@@ -96,10 +93,12 @@ loom {
 }
 
 processResources {
-    inputs.property 'version', project.version
+    def metadata = [version: project.version, celerant_version: rootProject.celerant_version,
+                    mcgltf_version: rootProject.mcgltf_version]
+    inputs.properties(metadata)
 
     filesMatching('fabric.mod.json') {
-        expand version: inputs.properties.version
+        expand(metadata)
     }
 }
 
