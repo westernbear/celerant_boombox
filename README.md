@@ -57,6 +57,7 @@ Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Architect
 
 - [Gallery](#gallery)
 - [Example production: Neon Blossom](#example-production-neon-blossom)
+- [Example production: Last Light](#example-production-last-light)
 - [Features](#features)
 - [Compatibility](#compatibility)
 - [Installation](#installation)
@@ -102,6 +103,35 @@ brand end card) using the CC0 Sendagaya Shino avatar and CC0 music bundled under
 - Rendered and encoded by Boombox: fixed-rate PNG capture, `captions.ass` burn-in, `libx264` + AAC via `ffmpeg`.
 - Assets: **Sendagaya Shino** by the VRoid Project (CC0 1.0) and **"Bouncy Hamster Dancing"** by cynicmusic
   (CC0 1.0), trimmed to 22.5s. See [`assets/mv/CREDITS.md`](assets/mv/CREDITS.md).
+
+## Example production: Last Light
+
+Three in-game views of the VRoid avatar used in *Last Light*: a sunset close-up, a wide shot of the dance, and a
+facial expression in the Boombox timeline. Celerant loads the avatar; Boombox's camera, pose and expression tracks
+frame and animate it.
+
+![VRoid avatar in a Boombox camera close-up on a Minecraft stage at sunset](docs/gallery/last-light-sunset.png)
+
+| Dance wide shot | Expression key in the editor |
+|---|---|
+| ![The loaded VRoid avatar mid-dance on the Minecraft stage](docs/gallery/last-light-dance.png) | ![Boombox timeline and expression inspector over a close-up of the loaded VRoid avatar](docs/gallery/last-light-expression.png) |
+
+Captured on Minecraft 26.3 (Fabric) with Boombox 1.1.1, Celerant 1.3.4 and MCglTF 26.3-2.5.4. The stage lighting uses
+Iris 1.12.3 and [MakeUp - Ultra Fast 9.6b](https://modrinth.com/shader/makeup-ultra-fast-shaders/version/9.6b)
+(Medium), with Boombox's built-in post effects.
+
+**Make a similar sequence in-game:** Load the model with `/celerant vrm load <filename.vrm>` and turn on the avatar
+with `/celerant vrm avatar true`. Put `melodicedmpackpreview.mp3` in `boombox/audio/` and set it as the audio bed with
+`/boombox audio set melodicedmpackpreview.mp3`. Press `F6` to preview camera cuts and facial expressions, and use
+Boombox's `dance` pose preset for the choreography. At 140 BPM and 28 fps, each beat lasts 12 frames.
+
+For the vertical export, set `/boombox render aspect 9:16`, `/boombox render size 1080 1920` and
+`/boombox render fit crop`. Use `/boombox render range 20.596 54.882` to export the same section of the timeline.
+Run `/boombox export 28` with `ffmpeg` on `PATH` to export the MP4 from Minecraft.
+
+- **Avatar:** VRoid Project's [AvatarSample_D_Darkness](https://hub.vroid.com/characters/675572020956181239/models/6535695942068248968)
+  ([CC0 1.0](https://vroid.pixiv.help/hc/en-us/articles/360012381793)).
+- **Music for the production:** [Melodic EDM Loops](https://opengameart.org/content/melodic-edm-loops) by Fupi (CC0 1.0).
 
 ## Features
 
