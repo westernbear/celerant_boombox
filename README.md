@@ -1,3 +1,11 @@
+## Featured film: Wayfarer — The Last Margin
+
+[![Wayfarer: The Last Margin. A traveler at sunset beneath the Wayfarer title. Click to open the full film.](https://github.com/westernbear/celerant_boombox/releases/download/showcase-wayfarer/Wayfarer-poster.png)](https://github.com/westernbear/celerant_boombox/releases/download/showcase-wayfarer/Wayfarer-The-Last-Margin.mp4)
+
+[Watch the full film (3:22, MP4)](https://github.com/westernbear/celerant_boombox/releases/download/showcase-wayfarer/Wayfarer-The-Last-Margin.mp4) · [Download the editable world and timeline](https://github.com/westernbear/celerant_boombox/releases/download/showcase-wayfarer/Wayfarer-native-project.zip) · [Credits and assets](https://github.com/westernbear/celerant_boombox/releases/tag/showcase-wayfarer)
+
+A 32-shot Minecraft interpretation inspired by [Magic by Kahze & Red Rob](https://www.youtube.com/watch?v=_Lb2EQbMxhA). Recorded, edited and exported inside Minecraft using Boombox 1.1.2 (960×540, 24 fps), with no external editing or shader pack. Music: [Ascension](https://www.scottbuckley.com.au/library/ascension/) by Scott Buckley, CC BY 4.0 (excerpt); VRoid Project / pixiv avatar, CC0.
+
 <p align="center">
   <img src="docs/social-preview.png" alt="Celerant Boombox — cinematic camera paths, VRM expression tracks and an in-game timeline editor for Minecraft 26.3" width="100%">
 </p>
