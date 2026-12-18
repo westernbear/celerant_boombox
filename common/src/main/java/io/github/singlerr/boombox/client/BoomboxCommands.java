@@ -199,6 +199,24 @@ public final class BoomboxCommands {
                 .then(source.literal("clear")
                         .executes(context -> run(source, context, () -> controller().clearShots())));
 
+        var titleText = source.argument("text", StringArgumentType.greedyString())
+                .executes(context -> run(source, context, () -> controller().addTitle(
+                        DoubleArgumentType.getDouble(context, "start"), DoubleArgumentType.getDouble(context, "end"),
+                        DoubleArgumentType.getDouble(context, "x"), DoubleArgumentType.getDouble(context, "y"),
+                        DoubleArgumentType.getDouble(context, "size"), DoubleArgumentType.getDouble(context, "tracking"),
+                        StringArgumentType.getString(context, "face"), StringArgumentType.getString(context, "text"))));
+        var face = source.argument("face", StringArgumentType.word())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggest(List.of("plain", "italic"), builder))
+                .then(titleText);
+        var titleAdd = source.literal("add")
+                .then(source.argument("start", DoubleArgumentType.doubleArg(0, 86400))
+                .then(source.argument("end", DoubleArgumentType.doubleArg(0, 86400))
+                .then(source.argument("x", DoubleArgumentType.doubleArg(0, 1))
+                .then(source.argument("y", DoubleArgumentType.doubleArg(0, 1))
+                .then(source.argument("size", DoubleArgumentType.doubleArg(0.005, 1))
+                .then(source.argument("tracking", DoubleArgumentType.doubleArg(-0.1, 1)).then(face)))))));
+        var title = source.literal("title").then(titleAdd);
+
         var subtitle = source.literal("subtitle")
                 .then(source.literal("add")
                         .then(source.argument("start", DoubleArgumentType.doubleArg(0.0, 86400.0))
@@ -212,6 +230,10 @@ public final class BoomboxCommands {
                                                                 "bottom")))))))
                 .then(source.literal("list")
                         .executes(context -> run(source, context, () -> controller().listSubtitles())))
+                .then(source.literal("remove")
+                        .then(source.argument("index", IntegerArgumentType.integer(1))
+                                .executes(context -> run(source, context, () -> controller().removeSubtitle(
+                                        IntegerArgumentType.getInteger(context, "index") - 1)))))
                 .then(source.literal("clear")
                         .executes(context -> run(source, context, () -> controller().clearSubtitles())));
 
@@ -717,6 +739,7 @@ public final class BoomboxCommands {
                 .then(camera)
                 .then(shot)
                 .then(subtitle)
+                .then(title)
                 .then(marker)
                 .then(audio)
                 .then(lipsync)

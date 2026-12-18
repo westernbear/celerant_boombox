@@ -204,6 +204,15 @@ public final class BoomboxGameTestSuite {
             require(loaderCreate == 1, "loader /boombox project new returned " + loaderCreate);
             require("gt_loader_cmd".equals(BoomboxClient.controller().project().name()),
                     "loader /boombox project new must update the controller project");
+            require(driver.runLoaderClientCommand("boombox title add 0 1 0.25 0.67 0.08 0.12 plain TITLE A") == 1,
+                    "loader must author the first title");
+            require(driver.runLoaderClientCommand("boombox title add 0 1 0.75 0.31 0.12 0.03 italic Title B") == 1,
+                    "loader must author the simultaneous title");
+            var titles = BoomboxClient.controller().project().subtitles();
+            require(titles.size() == 2 && titles.get(1).layout().x() == 0.75
+                    && titles.get(1).layout().face().equals("italic"), "loader title layout mismatch");
+            require(driver.runLoaderClientCommand("boombox subtitle remove 2") == 1 && titles.size() == 1,
+                    "removing one cue must preserve its sibling");
             int loaderError = driver.runLoaderClientCommand("boombox key");
             require(loaderError == 0, "loader /boombox key while idle must return 0, got " + loaderError);
         });
@@ -627,6 +636,8 @@ public final class BoomboxGameTestSuite {
             if (client.gui.hud.isHidden()) {
                 client.gui.hud.toggle();
             }
+            controller.addTitle(0, 0.2, 0.25, 0.3, 0.10, 0.1, "italic", "Frame A");
+            controller.addTitle(0, 0.2, 0.75, 0.7, 0.15, 0.05, "plain", "FRAME B");
             String started = controller.startExport(10.0);
             require(started.contains("Exporting '" + EXPORT_PROJECT + "'") && started.contains("2 frames"),
                     "unexpected export feedback: " + started);
@@ -954,6 +965,8 @@ public final class BoomboxGameTestSuite {
             preview.addCameraKey(new CameraKeyframe(0.4, base.x + 0.5, base.y + 1.0, base.z,
                     15.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
             preview.addSubtitle(new SubtitleCue(0.0, 5.0, "Overlay test"));
+            controller.addTitle(0, 5, 0.4, 0.6, 0.07, 0.1, "plain", "TITLE A");
+            controller.addTitle(0, 5, 0.7, 0.35, 0.12, 0.02, "italic", "Title B");
             preview.addMarker(new Marker(0.0, "start", "Go"));
             preview.addPoseKey(io.github.singlerr.boombox.cinematic.PoseKeyframe.ofPreset(0.0, "wave", 1.0F, 3.0, 0.05, 0.05));
             preview.addFocusKey(new io.github.singlerr.boombox.cinematic.FocusKeyframe(0.0, 4.0, 2.0, 2.0F));
