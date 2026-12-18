@@ -64,6 +64,11 @@ public final class FrameExporter {
 
     public static FrameExporter create(Path gameDirectory, CinematicProject project, double fps)
             throws IOException {
+        return create(gameDirectory, project, fps, 1920, 1080);
+    }
+
+    public static FrameExporter create(Path gameDirectory, CinematicProject project, double fps,
+            int sourceWidth, int sourceHeight) throws IOException {
         if (!Double.isFinite(fps) || fps < CinematicProject.MIN_FPS || fps > CinematicProject.MAX_FPS) {
             throw new IOException("Export fps must be within 1..240");
         }
@@ -123,8 +128,8 @@ public final class FrameExporter {
         }
         boolean hasSubtitles = !project.subtitles().isEmpty();
         if (hasSubtitles) {
-            int playResX = render.effectiveWidth() > 0 ? render.effectiveWidth() : 1920;
-            int playResY = render.effectiveHeight() > 0 ? render.effectiveHeight() : 1080;
+            int playResX = render.effectiveWidth() > 0 ? render.effectiveWidth() : sourceWidth;
+            int playResY = render.effectiveHeight() > 0 ? render.effectiveHeight() : sourceHeight;
             SubtitleWriter.write(project, root.resolve("captions.ass"), playResX, playResY);
         }
         List<String> command = FfmpegCommandBuilder.build(project, fps, framesDir, output, audioFile, hasSubtitles);

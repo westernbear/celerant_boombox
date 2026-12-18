@@ -37,7 +37,22 @@ public final class SubtitleWriter {
         builder.append("[Events]\n");
         builder.append("Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n");
         List<SubtitleCue> cues = project.subtitles();
+        double from = project.renderSettings().rangeStart();
+        double to = project.renderSettings().resolvedRangeEnd(project.duration());
+        double speed = project.timeScale();
+        int layer = 0;
         for (SubtitleCue cue : cues) {
+            double start = (Math.max(from, cue.start()) - from) / speed;
+            double end = (Math.min(to, cue.end()) - from) / speed;
+            if (end <= start) {
+                continue;
+            }
+            if (cue.layout() != null) {
+                builder.append("Dialogue: ").append(++layer).append(',').append(assTime(start)).append(',')
+                        .append(assTime(end)).append(",Default,,0,0,0,,")
+                        .append(TitleGeometry.assDrawing(cue, width, height)).append('\n');
+                continue;
+            }
             String style = switch (cue.position()) {
                 case BOTTOM -> "Default";
                 case TOP -> "Title";
@@ -49,8 +64,8 @@ public final class SubtitleWriter {
                 case CENTER -> 5;
             };
             String text = "{\\an" + overrideAlignment + "}" + escapeAss(cue.text());
-            builder.append("Dialogue: 0,").append(assTime(cue.start())).append(',')
-                    .append(assTime(cue.end())).append(',').append(style).append(",,0,0,0,,")
+            builder.append("Dialogue: 0,").append(assTime(start)).append(',')
+                    .append(assTime(end)).append(',').append(style).append(",,0,0,0,,")
                     .append(text).append('\n');
         }
         return builder.toString();

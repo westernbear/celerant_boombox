@@ -3,7 +3,7 @@ package io.github.singlerr.boombox.cinematic;
 import com.google.gson.JsonObject;
 
 /** Timed subtitle/title cue shown in the preview overlay and burned into exports by ffmpeg. */
-public record SubtitleCue(double start, double end, String text, SubtitlePosition position) {
+public record SubtitleCue(double start, double end, String text, SubtitlePosition position, TitleLayout layout) {
     public SubtitleCue {
         if (!Double.isFinite(start) || start < 0.0) {
             throw new IllegalArgumentException("Subtitle start must be finite and >= 0");
@@ -22,12 +22,16 @@ public record SubtitleCue(double start, double end, String text, SubtitlePositio
         }
     }
 
+    public SubtitleCue(double start, double end, String text, SubtitlePosition position) {
+        this(start, end, text, position, null);
+    }
+
     public SubtitleCue(double start, double end, String text) {
         this(start, end, text, SubtitlePosition.BOTTOM);
     }
 
     public boolean activeAt(double time) {
-        return time >= start && time <= end;
+        return time >= start && (layout == null ? time <= end : time < end);
     }
 
     public JsonObject toJson() {
@@ -38,15 +42,22 @@ public record SubtitleCue(double start, double end, String text, SubtitlePositio
         if (position != SubtitlePosition.BOTTOM) {
             object.addProperty("position", position.name().toLowerCase(java.util.Locale.ROOT));
         }
+        if (layout != null) {
+            object.add("layout", layout.toJson());
+        }
         return object;
     }
 
     public static SubtitleCue fromJson(JsonObject object) {
+        if (object.has("layout") && !object.get("layout").isJsonObject()) {
+            throw new IllegalArgumentException("Title layout must be an object");
+        }
         return new SubtitleCue(
                 CameraKeyframe.requiredNumber(object, "start"),
                 CameraKeyframe.requiredNumber(object, "end"),
                 CameraKeyframe.optionalString(object, "text", " "),
-                SubtitlePosition.parse(CameraKeyframe.optionalString(object, "position", "bottom")));
+                SubtitlePosition.parse(CameraKeyframe.optionalString(object, "position", "bottom")),
+                object.has("layout") ? TitleLayout.fromJson(object.getAsJsonObject("layout")) : null);
     }
 
     public enum SubtitlePosition {

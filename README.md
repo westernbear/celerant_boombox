@@ -247,8 +247,8 @@ On NeoForge, update both optional mods together if installed.
 3. Download the jar for your loader from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest),
    [Modrinth](https://modrinth.com/mod/celerant-boombox) or
    [CurseForge](https://www.curseforge.com/minecraft/mc-mods/celerant-boombox) and drop it into your `mods/` folder:
-   - Fabric: `celerant_boombox-fabric-1.1.1.jar` (requires Fabric API)
-   - NeoForge: `celerant_boombox-neoforge-1.1.1.jar`
+   - Fabric: `celerant_boombox-fabric-1.1.2.jar` (requires Fabric API)
+   - NeoForge: `celerant_boombox-neoforge-1.1.2.jar`
 4. Optional: install `ffmpeg` and make sure `ffmpeg` is on `PATH` for automatic MP4 encoding.
 5. Launch the game, join a world and press `F6` (or run `/boombox editor` / `/boombox status`).
 
@@ -338,7 +338,8 @@ All commands are client-side (`/boombox ...`):
 | `/boombox shot add <camera> <start> <end> [blend]` | Add a shot clip; `blend` 0 is a hard cut, >0 blends from the previous shot. |
 | `/boombox shot list\|clear` / `shot remove <index>` | Inspect or edit the shot track. |
 | `/boombox subtitle add <start> <end> <text...>` | Add a bottom subtitle cue (preview + ASS burn-in). |
-| `/boombox subtitle list\|clear` | Inspect or edit subtitle cues. |
+| `/boombox title add <start> <end> <x> <y> <size> <tracking> <plain\|italic> <text...>` | Add an independently placed title in game. |
+| `/boombox subtitle list\|remove <index>\|clear` | List, remove (1-based index) or clear captions and titles. |
 | `/boombox marker add <time> <label> [message...]` | Add a marker that fires a chat message during playback. |
 | `/boombox marker list\|clear` | Inspect or edit markers. |
 | `/boombox audio set <file> [offset] [volume]` | Set the audio bed from `boombox/audio/<file>`. |
@@ -389,6 +390,27 @@ mode decays from each shot's start (or timeline time 0 for the main camera when 
 aims the avatar's neck/head toward the sampled camera position, while `ik set` solves hand/foot chains toward world
 coordinates. VMD and audio paths are resolved under `<gameDir>/boombox/vmd` and `boombox/audio`; absolute paths and
 `..` traversal are rejected.
+
+### Layered titles
+
+In chat, enter one command for each text block. Both lines below appear from 1 to 4 seconds:
+
+```text
+/boombox title add 1 4 0.5 0.42 0.12 0.16 plain ACT II
+/boombox title add 1 4 0.5 0.60 0.055 0.01 italic A night walk
+```
+
+The block is centered on `x,y` (0–1 from the frame’s top-left). A size of 0.12 means a font em is 12% of
+the frame height. Tracking is extra character spacing in em (−0.10 to 1); size may range from 0.005 to 1.
+Make corrections with `/boombox subtitle list`, `/boombox subtitle remove <index>`, then add the corrected cue.
+Scrub in F6 or use `/boombox play` to preview. The normal project save/load and MP4 export retain these layers.
+Captions sit underneath positioned titles. Among titles, later starting cues draw on top; ties keep authoring order.
+Titles use the system’s logical sans-serif font, including its installed Unicode fallbacks. The same glyph outlines
+are used for preview and export on the same machine; ffmpeg does not need the same fonts installed separately.
+
+No migration is needed for existing projects. A title adds an optional `layout` object
+(`x`, `y`, `size`, `tracking`, `face`) to a normal `subtitles` entry. To retain new title layout data, save it with
+Boombox 1.1.2 or later. Title burn-in uses the existing `render subtitles` setting and requires ffmpeg with libass.
 
 ## Editor UI shortcuts
 
@@ -541,8 +563,8 @@ On Windows use `gradlew.bat` instead of `sh gradlew`.
 
 Outputs:
 
-- `fabric/build/libs/celerant_boombox-fabric-1.1.1.jar`
-- `neoforge/build/libs/celerant_boombox-neoforge-1.1.1.jar`
+- `fabric/build/libs/celerant_boombox-fabric-1.1.2.jar`
+- `neoforge/build/libs/celerant_boombox-neoforge-1.1.2.jar`
 
 The client GameTests cover:
 

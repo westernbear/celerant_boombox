@@ -16,6 +16,7 @@ import io.github.singlerr.boombox.cinematic.ProjectHistory;
 import io.github.singlerr.boombox.cinematic.ProjectStore;
 import io.github.singlerr.boombox.cinematic.Shot;
 import io.github.singlerr.boombox.client.BoomboxClient;
+import io.github.singlerr.boombox.client.BoomboxOverlay;
 import io.github.singlerr.boombox.client.CelerantBridge;
 import io.github.singlerr.boombox.client.CinematicController;
 import net.minecraft.client.Minecraft;
@@ -1311,6 +1312,7 @@ public final class BoomboxEditorScreen extends Screen {
         if (showProjects) {
             drawProjectBrowser(graphics);
         } else {
+            BoomboxOverlay.extractEditorPreview(graphics);
             if (showGuides) {
                 drawGuides(graphics);
             }

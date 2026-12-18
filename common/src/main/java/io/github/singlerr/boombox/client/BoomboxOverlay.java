@@ -23,6 +23,21 @@ public final class BoomboxOverlay {
             return;
         }
         CinematicController controller = BoomboxClient.controller();
+        if (controller.isEditorPreviewActive()) {
+            // Screen draws explicitly: HUD extraction can be suppressed by screens.
+            return;
+        }
+        extractPreview(graphics, controller, client);
+    }
+
+    public static void extractEditorPreview(GuiGraphicsExtractor graphics) {
+        CinematicController controller = BoomboxClient.controller();
+        if (controller.isEditorPreviewActive()) {
+            extractPreview(graphics, controller, Minecraft.getInstance());
+        }
+    }
+
+    private static void extractPreview(GuiGraphicsExtractor graphics, CinematicController controller, Minecraft client) {
         if (controller.isExporting()) {
             return;
         }
@@ -44,37 +59,32 @@ public final class BoomboxOverlay {
         int top = 0;
         int right = width;
         int bottom = height;
-        double targetRatio = render.aspect().ratio();
-        if (targetRatio <= 0.0 && render.transformsFrame()) {
+        double targetRatio = 0;
+        if (render.transformsFrame()) {
             int ew = render.effectiveWidth();
             int eh = render.effectiveHeight();
             if (ew > 0 && eh > 0) {
                 targetRatio = ew / (double) eh;
             }
         }
-        if (targetRatio > 0.0) {
-            double screenRatio = width / (double) height;
-            if (targetRatio < screenRatio - 1e-4) {
-                int bar = (int) Math.round((height - width / targetRatio) / 2.0);
-                if (bar > 0) {
-                    graphics.fill(0, 0, width, bar, 0xFF000000);
-                    graphics.fill(0, height - bar, width, height, 0xFF000000);
-                    top = bar;
-                    bottom = height - bar;
-                }
-            } else if (targetRatio > screenRatio + 1e-4) {
-                int bar = (int) Math.round((width - height * targetRatio) / 2.0);
-                if (bar > 0) {
-                    graphics.fill(0, 0, bar, height, 0xFF000000);
-                    graphics.fill(width - bar, 0, width, height, 0xFF000000);
-                    left = bar;
-                    right = width - bar;
-                }
-            }
+        // Inscribe the final output frame inside the preview.
+        if (targetRatio > 0 && targetRatio < width / (double) height) {
+            left = Math.max(0, (int) Math.round((width - height * targetRatio) / 2));
+            right = width - left;
+            graphics.fill(0, 0, left, height, 0xFF000000);
+            graphics.fill(right, 0, width, height, 0xFF000000);
+        } else if (targetRatio > 0) {
+            top = Math.max(0, (int) Math.round((height - width / targetRatio) / 2));
+            bottom = height - top;
+            graphics.fill(0, 0, width, top, 0xFF000000);
+            graphics.fill(0, bottom, width, height, 0xFF000000);
         }
         drawSubtitles(graphics, client.font, project, time, left, top, right, bottom);
         if (!controller.isEditorPreviewActive() && render.hasFade()) {
             drawFade(graphics, render, project.duration(), time, width, height);
+        }
+        if (render.burnSubtitles()) {
+            TitlePreview.draw(graphics, project.subtitles(), time, left, top, right - left, bottom - top);
         }
     }
 
@@ -83,7 +93,7 @@ public final class BoomboxOverlay {
         int index = 0;
         int availableWidth = Math.max(20, right - left - 24);
         for (SubtitleCue cue : project.subtitles()) {
-            if (!cue.activeAt(time)) {
+            if (cue.layout() != null || !cue.activeAt(time)) {
                 continue;
             }
             String text = font.plainSubstrByWidth(cue.text(), availableWidth);

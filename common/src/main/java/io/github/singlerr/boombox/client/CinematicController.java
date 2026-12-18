@@ -37,6 +37,7 @@ import io.github.singlerr.boombox.cinematic.ShakeSettings;
 import io.github.singlerr.boombox.cinematic.Shot;
 import io.github.singlerr.boombox.cinematic.Subsequence;
 import io.github.singlerr.boombox.cinematic.SubtitleCue;
+import io.github.singlerr.boombox.cinematic.TitleLayout;
 import io.github.singlerr.boombox.cinematic.TargetProvider;
 import io.github.singlerr.boombox.cinematic.TwoBoneIk;
 import io.github.singlerr.boombox.cinematic.VmdImporter;
@@ -542,7 +543,8 @@ public final class CinematicController {
         }
         FrameExporter created;
         try {
-            created = FrameExporter.create(gameDir(client), project, useFps);
+            created = FrameExporter.create(gameDir(client), project, useFps,
+                    client.getWindow().getWidth(), client.getWindow().getHeight());
         } catch (IOException exception) {
             throw new IllegalStateException(exception.getMessage());
         }
@@ -811,8 +813,8 @@ public final class CinematicController {
 
     private double currentTime() {
         if (exporting) {
-            double captureFps = exportFps * Math.max(1, exportSupersample) * Math.max(0.0001, exportTimeScale);
-            return exportRangeStart + (captureFps <= 0.0 ? 0.0 : exportFrameIndex / captureFps);
+            double captureFps = exportFps * Math.max(1, exportSupersample);
+            return exportRangeStart + (captureFps <= 0.0 ? 0.0 : exportFrameIndex * exportTimeScale / captureFps);
         }
         double elapsed = Math.max(0.0, (System.nanoTime() - playStartNanos) / 1_000_000_000.0);
         return elapsed * project.timeScale();
@@ -1170,6 +1172,20 @@ public final class CinematicController {
         return String.format(Locale.ROOT, "Added subtitle %.2f-%.2fs: %s", start, end, text);
     }
 
+    public String addTitle(double start, double end, double x, double y, double size, double tracking,
+            String face, String text) {
+        project.addSubtitle(new SubtitleCue(start, end, text, SubtitleCue.SubtitlePosition.CENTER,
+                new TitleLayout(x, y, size, tracking, face)));
+        return String.format(Locale.ROOT, "Added %s title %.2f-%.2fs: %s", face, start, end, text);
+    }
+
+    public String removeSubtitle(int index) {
+        if (index < 0 || index >= project.subtitles().size()) {
+            throw new IllegalArgumentException("Subtitle index out of range");
+        }
+        return "Removed: " + project.removeSubtitle(index).text();
+    }
+
     public String clearSubtitles() {
         int count = project.subtitles().size();
         project.clearSubtitles();
@@ -1188,7 +1204,7 @@ public final class CinematicController {
                 builder.append(" | ");
             }
             builder.append(String.format(Locale.ROOT, "#%d %.2f-%.2fs [%s] %s", i + 1, cue.start(), cue.end(),
-                    cue.position().name().toLowerCase(Locale.ROOT), cue.text()));
+                    cue.layout() == null ? cue.position().name().toLowerCase(Locale.ROOT) : cue.layout(), cue.text()));
         }
         return builder.toString();
     }
