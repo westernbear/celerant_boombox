@@ -110,7 +110,8 @@ public final class BoomboxOverlay {
             int boxLeft = centerX - textWidth / 2 - 4;
             int boxRight = centerX + textWidth / 2 + 4;
             graphics.fill(boxLeft, baseY - 3, boxRight, baseY + 11, 0xA0000000);
-            graphics.centeredText(font, text, centerX, baseY, 0xFFFFFFFF);
+            int textColor = 0xFF000000 | cue.style().colorRgb();
+            graphics.centeredText(font, text, centerX, baseY, textColor);
             index++;
         }
     }

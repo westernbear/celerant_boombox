@@ -34,7 +34,25 @@ Celerant Boombox is a client-side cinematic studio addon for [Celerant](https://
 ### Neon Blossom dance music video (rendered in-game with Boombox)
 ![Still frame from the Neon Blossom dance music video](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/08-neon-blossom-mv.png)
 
-## Example production: Neon Blossom
+### Magic MV — 202s in-game lyric music video
+![Magic MV title card rendered in-game with Boombox](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/09-magic-mv.png)
+
+### Magic MV — final chorus
+![Magic MV final chorus rendered in-game with Boombox](https://cdn.jsdelivr.net/gh/westernbear/celerant_boombox@9044d004f7abc096ef0d05844560830297d2ba2a/docs/gallery/10-magic-mv-climax.png)
+
+## Example productions
+
+### Magic MV — 202s lyric music video
+
+A full-length 3:22 (202 s), 16:9, 30 fps lyric music video rendered in-game with Boombox, following the shot timing,
+palette script, section structure and kinetic typography of the "Magic" (Kahze x Red Rob) Official Anime Music Video:
+118 hard cuts on the reference's cut timestamps, eight themed block alcoves, 29 camera tracks with per-shot moves and
+handheld shake, per-shot focus pulls, custom pose acting, layered expressions with blinks and lip-sync vowels, styled
+script/kinetic subtitle cues, title and end cards, the credited Furina V1 VRM by Madoka-Senpai (Genshin Impact fan model), and an original CC0 synthesised soundtrack (`assets/mv/`). The
+reference's copyrighted music, lyrics and anime footage are not bundled; see the GitHub README for the shot-by-shot
+analysis and production notes.
+
+### Neon Blossom — 22.5s dance music video
 
 A 22.5s dance music video produced entirely with Celerant Boombox's timeline, VRM acting, audio and ffmpeg export
 pipeline using the CC0 Sendagaya Shino VRM and CC0 music bundled in `assets/mv/`.
@@ -88,7 +106,8 @@ pipeline using the CC0 Sendagaya Shino VRM and CC0 music bundled in `assets/mv/`
 - Audio bed under `boombox/audio/` with offset and volume
 - Live preview for WAV; MP3/OGG/FLAC decoded and cached with `ffmpeg`
 - WAV lip-sync generator for VRM 1.0 (`aa/ih/ou/ee/oh`) or 0.x (`a/i/u/e/o`) vowels
-- Subtitle/title cues, markers that fire chat messages during playback
+- Subtitle/title cues with per-cue styling (font, scale, colour, bold/italic, fade) for kinetic lyric/title cards
+- Markers that fire chat messages during playback
 - **World clip recording/replay**: captures client-observed entity transforms and block changes at 20 Hz, replays them with the timeline during preview/export, seeks backwards, and restores the live world when playback stops
 
 ## Compatibility
@@ -199,4 +218,4 @@ Everything is stored inside your Minecraft game directory:
 - Source & issues: https://github.com/westernbear/celerant_boombox
 - Changelog: [CHANGELOG.md](https://github.com/westernbear/celerant_boombox/blob/master/CHANGELOG.md)
 - License: **AGPL-3.0-only**
-- MV assets: Sendagaya Shino by the VRoid Project (CC0 1.0); "Bouncy Hamster Dancing" by cynicmusic (CC0 1.0)
+- MV assets: Sendagaya Shino by the VRoid Project (CC0 1.0); "Bouncy Hamster Dancing" by cynicmusic (CC0 1.0); original synthesised "magic_dawn.wav" (CC0); Furina V1 VRM by Madoka-Senpai (VRoid Hub)

@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Styled subtitle cues**: `SubtitleCue` accepts an optional `style` (`font`, `scale`, `color`, `bold`, `italic`,
+  `fade` ms) for kinetic lyric/title typography. The ASS writer emits per-cue override tags (`\fn`, `\fs`, `\c`,
+  `\b`, `\i`, `\fad`), the preview overlay tints text with the cue colour, and projects without a style keep the
+  original Arial output byte-for-byte. JSON round-trips the style object.
+- **Magic MV recreation** (`docs/mv/magic-mv.md`, `docs/mv/magic-amv-analysis.md`): a 202 s, 16:9, 30 fps,
+  118-cut in-game lyric music video built from the mod's own project model — eight themed block backdrops, 29 camera
+  tracks, per-shot camera moves, focus pulls, custom pose acting, layered expressions, lip-sync vowels, styled
+  subtitles, the credited Genshin Impact **Furina V1** VRM by Madoka-Senpai (VRoid Hub, `assets/mv/furina.vrm`,
+  expressions mapped onto its MMD morphs) and an original CC0 synthesised soundtrack
+  (`assets/mv/magic_dawn.wav`). Follows the shot timing, palette script and typography system of the reference
+  "Magic" anime music video analysed in the docs.
+- `MagicMvCapture` production driver selectable with `-PboomboxMvProject=magic` (plus optional `-PboomboxMvRange`
+  for partial preview renders); existing `neon_blossom` production remains the default.
+
 ## [1.1.2] - 2026-12-18
 
 ### Added

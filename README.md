@@ -64,8 +64,7 @@ Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Architect
 ## Contents
 
 - [Gallery](#gallery)
-- [Example production: Neon Blossom](#example-production-neon-blossom)
-- [Example production: Last Light](#example-production-last-light)
+- [Example productions](#example-productions)
 - [Features](#features)
 - [Compatibility](#compatibility)
 - [Installation](#installation)
@@ -93,8 +92,36 @@ MCglTF 26.3-2.5.4 (editor screenshots use GUI scale 2 while scrubbing the `galle
 | ![Wide camera view with the final key selected](docs/gallery/05-wide-end-key.png) | ![Live playback preview of the loaded Shino VRM avatar waving on the cherry plaza](docs/gallery/06-avatar-preview-wave.png) |
 | **Live avatar preview — finale** | **Neon Blossom dance MV** |
 | ![Live playback preview of the loaded Shino VRM avatar during the finale](docs/gallery/07-avatar-preview-wide.png) | ![Still frame from the Neon Blossom dance music video rendered with Boombox](docs/gallery/08-neon-blossom-mv.png) |
+| **Magic MV — 202s lyric music video** | **Magic MV — sunset climax** |
+| ![Still frame from the Magic MV recreation rendered in-game with Boombox](docs/gallery/09-magic-mv.png) | ![Still frame from the Magic MV final chorus](docs/gallery/10-magic-mv-climax.png) |
 
-## Example production: Neon Blossom
+## Example productions
+
+### Magic MV — 202s lyric music video
+
+A full-length **3:22 (202 s), 16:9, 30 fps lyric music video** rendered in-game with Boombox, following the shot
+timing, palette script, section structure and kinetic typography of the *"Magic" (Kahze x Red Rob) Official Anime
+Music Video* — analysed shot-by-shot in [`docs/mv/magic-amv-analysis.md`](docs/mv/magic-amv-analysis.md).
+
+[![Magic MV still](docs/gallery/09-magic-mv.png)](docs/mv/magic_mv.mp4)
+
+**[▶ Watch the Magic MV MP4](docs/mv/magic_mv.mp4)** · [Production notes & reproduction](docs/mv/magic-mv.md) ·
+[Reference shot-by-shot analysis](docs/mv/magic-amv-analysis.md)
+
+- 202 s at 126 BPM, **118 hard cuts on the reference's cut timestamps**, fade in/out, 30 fps, 1920×1080.
+- Eight themed block alcoves (blossom meadow, sunset ruin, waterfall canyon, autumn forest, night starfield, hero
+  statue, cream gallery, sunset cliff) with clean floor wedges and matching curved backdrops.
+- 29 camera tracks with per-shot moves (push-in, pull-out, orbits, pans, cranes, scenery/sky/wall shots, top-down)
+  and handheld shake; per-shot DOF focus pulls.
+- 13-act custom pose track sampled every 16th note, layered expressions with blinks, closed-eye holds and vowel
+  lip-sync, plus kinetic script typography via styled subtitle cues (`Lobster Two` + small-caps tags), title card
+  and end card.
+- Original CC0 soundtrack synthesised by `scripts/generate_magic_mv_audio.py` to the reference's section energy map
+  (`assets/mv/magic_dawn.wav`) and the Genshin Impact **Furina V1** VRM by Madoka-Senpai (VRoid Hub, credited in
+  `assets/mv/CREDITS.md`). The reference's copyrighted music, lyrics and anime footage are not bundled — the
+  recreation follows structure, colour script and typography with original captions and a Minecraft/VRM stage.
+
+### Neon Blossom — 22.5s dance music video
 
 A complete 22.5s dance music video produced purely with Celerant Boombox's in-game timeline, VRM acting, caption
 and `ffmpeg` export pipeline — no external video editor or custom post-production pipeline. It follows the
@@ -204,8 +231,10 @@ Run `/boombox export 28` with `ffmpeg` on `PATH` to export the MP4 from Minecraf
   animations are layered while the parent camera continues shooting.
 - **Subtitles, markers & preview overlay**: subtitle cues (`/boombox subtitle add <start> <end> <text>`) are drawn by
   an in-game preview overlay with aspect-ratio letterbox bars and fades, and burned into exports through an ASS
-  subtitle file. Markers (`/boombox marker add <time> <label> [message]`) appear on the ruler and fire chat messages
-  when playback crosses them.
+  subtitle file. Cues can carry an optional `style` (`font`, `scale`, `color`, `bold`, `italic`, `fade` ms) for
+  kinetic lyric/title typography — emitted as ASS override tags (`\fn`, `\fs`, `\c`, `\b`, `\i`, `\fad`). Markers
+  (`/boombox marker add <time> <label> [message]`) appear on the ruler and fire chat messages when playback crosses
+  them.
 - **Timeline editor UI**: a Flashback-style in-game editor (press `F6` or run `/boombox editor`) shows CAMERA, EXPR
   and SHOT tracks on a zoomable, scrollable timeline. Scrub with the mouse, drag keyframes to retime them, add keys
   at the playhead (`+ Cam` snapshots your live player view, `+ Expr` adds an expression key, `+ Shot` adds a clip for
@@ -503,7 +532,9 @@ Projects are stored under `<gameDir>/boombox/projects/<name>.json`:
      "project": {"name": "intro_cut", "cameraKeys": [], "expressionKeys": []}}
   ],
   "subtitles": [
-    {"start": 0.5, "end": 2.5, "text": "Hello, VRM!", "position": "bottom"}
+    {"start": 0.5, "end": 2.5, "text": "Hello, VRM!", "position": "bottom"},
+    {"start": 3.0, "end": 5.0, "text": "Styled lyric", "position": "center",
+     "style": {"font": "Lobster Two", "scale": 1.6, "color": "#FFF3DA", "bold": true, "italic": true, "fade": 140}}
   ],
   "markers": [
     {"time": 3.0, "label": "cut", "message": "Close-up shot"}
@@ -635,6 +666,14 @@ The gallery screenshots and social preview are reproducible:
 ./gradlew :fabric:runClientGameTest -PboomboxMvDir="$PWD/docs/mv" \
   -PboomboxMvAssetDir="$PWD/assets/mv" \
   -PboomboxCelerantFixture="$PWD/assets/mv/shino.vrm" \
+  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.4.jar \
+  -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar
+
+# Render the Magic MV recreation (202s, 16:9; project=magic)
+./gradlew :fabric:runClientGameTest -PboomboxMvProject=magic -PboomboxMvDir="$PWD/docs/mv" \
+  -PboomboxMvAssetDir="$PWD/assets/mv" -PboomboxMvWidth=1280 -PboomboxMvHeight=720 \
+  -PboomboxMvOutWidth=1920 -PboomboxMvOutHeight=1080 \
+  -PboomboxCelerantFixture="$PWD/assets/mv/furina.vrm" \
   -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.4.jar \
   -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar
 

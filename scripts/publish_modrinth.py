@@ -188,6 +188,8 @@ GALLERY = [
      "Wide live preview of the loaded Shino VRM avatar during the finale pose.", False),
     ("08-neon-blossom-mv.png", "Neon Blossom dance music video",
      "Still frame from the 22.5s Neon Blossom dance MV rendered in-game with Boombox.", False),
+    ("09-magic-mv.png", "Magic MV - 202s in-game lyric music video",
+     "Still frame from the 202s Magic MV recreation rendered in-game with Boombox.", False),
 ]
 
 

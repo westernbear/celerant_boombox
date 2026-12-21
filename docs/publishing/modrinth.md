@@ -1,7 +1,7 @@
 # Modrinth / CurseForge listing kit
 
 > **Published:** Modrinth project [`celerant-boombox`](https://modrinth.com/mod/celerant-boombox) (`8rfscfIY`).
-> Latest upload **v1.1.0**: Fabric `GQ2p8PmI` + NeoForge `wvp8dHDx` (listed), refreshed body/summary, and 8 synced
+> Latest upload **v1.1.0**: Fabric `GQ2p8PmI` + NeoForge `wvp8dHDx` (listed), refreshed body/summary, and synced
 > gallery images (v1.0.0 was Fabric `f61ADbTS` + NeoForge `YScyJxZM`); review requested via the publish script.
 
 Copy-paste material for publishing Celerant Boombox on Modrinth and mirroring it on CurseForge. Complete the
@@ -52,7 +52,8 @@ Built for Minecraft 26.3 / Java 25 on Fabric and NeoForge (client-side).
 - **Post effects & rendering** — depth-buffer DOF focus pulls, FXAA, screen-space ray-marched AO and reflections,
   colour grade, vignette, grain, fades, aspect presets, supersampling, time dilation, world freeze and batch queue.
 - **Audio, subtitles & world clips** — WAV/MP3/OGG/FLAC audio bed with live preview, WAV lip-sync keys, ASS subtitle
-  burn-in, markers, and 20 Hz client world clip recording/replay of entity transforms and block changes.
+  burn-in with per-cue styling (font, scale, colour, bold/italic, fade) for kinetic lyric/title cards, markers, and
+  20 Hz client world clip recording/replay of entity transforms and block changes.
 - **Realtime preview & export** — fixed-rate PNG capture plus MP4 encoding through `ffmpeg`; projects are editable
   JSON under `boombox/projects/<name>.json`.
 
@@ -73,6 +74,17 @@ Built for Minecraft 26.3 / Java 25 on Fabric and NeoForge (client-side).
 ![Live playback preview during the finale](docs/gallery/07-avatar-preview-wide.png)
 
 ![Neon Blossom dance music video rendered with Boombox](docs/gallery/08-neon-blossom-mv.png)
+
+![Magic MV title card rendered in-game with Boombox](docs/gallery/09-magic-mv.png)
+
+![Magic MV final chorus rendered in-game with Boombox](docs/gallery/10-magic-mv-climax.png)
+
+**Magic MV** — a 202s (3:22), 16:9, 30 fps lyric music video rendered entirely in-game with Boombox: 118 hard-cut
+shots on a reference AMV's cut timestamps, eight themed block alcoves, 29 camera tracks, custom pose acting, layered
+expressions with lip-sync, styled script/kinetic subtitles, the credited Furina V1 VRM by Madoka-Senpai and an
+original CC0 synthesised soundtrack. The full
+shot-by-shot analysis and production notes live in the GitHub README (`docs/mv/magic-amv-analysis.md`,
+`docs/mv/magic-mv.md`).
 
 **Neon Blossom** — a 22.5s dance music video rendered in-game with Boombox using the CC0 Sendagaya Shino VRM and CC0
 music (`assets/mv/`). See the README for the stills and MP4 link.
@@ -147,7 +159,10 @@ project body/summary when `--project-id` is supplied; add a showcase video from 
 6. `docs/gallery/06-avatar-preview-wave.png`
 7. `docs/gallery/07-avatar-preview-wide.png`
 8. `docs/gallery/08-neon-blossom-mv.png`
-9. Optional: `docs/mv/neon_blossom_mv.mp4` — 22.5s dance music video rendered with Boombox.
+9. `docs/gallery/09-magic-mv.png`
+10. `docs/gallery/10-magic-mv-climax.png`
+11. Optional: `docs/mv/magic_mv.mp4` — 202s lyric music video rendered with Boombox.
+12. Optional: `docs/mv/neon_blossom_mv.mp4` — 22.5s dance music video rendered with Boombox.
 
 Use the same featured image and summary on CurseForge and cross-link both pages from the README and GitHub About
 homepage so search traffic consolidates.

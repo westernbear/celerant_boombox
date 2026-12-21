@@ -55,7 +55,13 @@ final class MusicVideoCapture {
         if (directory == null || directory.isBlank()) {
             return;
         }
-        capture(driver, Path.of(directory).toAbsolutePath().normalize());
+        Path out = Path.of(directory).toAbsolutePath().normalize();
+        String project = System.getProperty("celerant_boombox.mvProject", "neon_blossom");
+        if ("magic".equalsIgnoreCase(project)) {
+            MagicMvCapture.capture(driver, out);
+            return;
+        }
+        capture(driver, out);
     }
 
     private static void capture(GameTestDriver driver, Path out) throws Exception {

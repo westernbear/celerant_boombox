@@ -133,6 +133,27 @@ class RenderPipelineTest {
     }
 
     @Test
+    void styledSubtitleEmitsAssOverridesAndRoundTripsJson() {
+        CinematicProject project = new CinematicProject("styled");
+        SubtitleCue.SubtitleStyle style = new SubtitleCue.SubtitleStyle("Lobster Two", 1.5F, 0xFFE9B8, true, true, 180);
+        project.addSubtitle(new SubtitleCue(0.5, 2.5, "Kinetic line", SubtitleCue.SubtitlePosition.TOP, style));
+        String ass = SubtitleWriter.toAss(project, 1920, 1080);
+        // 1080 * 0.048 = 52 base, title base 70, *1.5 = 105; colour 0xFFE9B8 -> BGR B8E9FF.
+        assertTrue(ass.contains("{\\an8\\fnLobster Two\\fs105\\c&HB8E9FF&\\b1\\i1\\fad(180,180)}Kinetic line"), ass);
+
+        CinematicProject copy = CinematicProject.fromJson(project.toJson());
+        SubtitleCue.SubtitleStyle parsed = copy.subtitles().get(0).style();
+        assertEquals("Lobster Two", parsed.font());
+        assertEquals(1.5F, parsed.scale(), 1e-6F);
+        assertEquals(0xFFE9B8, parsed.colorRgb());
+        assertTrue(parsed.bold());
+        assertTrue(parsed.italic());
+        assertEquals(180, parsed.fadeMs());
+        assertFalse(new SubtitleCue(0.0, 1.0, "plain").toJson().has("style"));
+        assertThrows(IllegalArgumentException.class, () -> new SubtitleCue.SubtitleStyle("Arial", 9.0F, 0, false, false, 0));
+    }
+
+    @Test
     void frameExporterAppliesSupersampleRangeAndWritesSubtitles() throws IOException {
         CinematicProject project = exportProject();
         RenderSettings render = project.renderSettings();

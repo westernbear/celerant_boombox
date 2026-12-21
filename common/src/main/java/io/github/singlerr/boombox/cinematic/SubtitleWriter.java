@@ -63,12 +63,37 @@ public final class SubtitleWriter {
                 case TOP -> 8;
                 case CENTER -> 5;
             };
-            String text = "{\\an" + overrideAlignment + "}" + escapeAss(cue.text());
+            String text = "{\\an" + overrideAlignment + styleTags(cue, fontSize) + "}" + escapeAss(cue.text());
             builder.append("Dialogue: 0,").append(assTime(start)).append(',')
                     .append(assTime(end)).append(',').append(style).append(",,0,0,0,,")
                     .append(text).append('\n');
         }
         return builder.toString();
+    }
+
+    /** Per-cue ASS override tags; empty for the default style so existing scripts stay unchanged. */
+    static String styleTags(SubtitleCue cue, int baseFontSize) {
+        SubtitleCue.SubtitleStyle style = cue.style();
+        if (style == null || style.isDefault()) {
+            return "";
+        }
+        StringBuilder tags = new StringBuilder();
+        if (!"Arial".equals(style.font())) {
+            tags.append("\\fn").append(style.font());
+        }
+        int titleSize = Math.round(baseFontSize * 1.35F);
+        int size = Math.round((cue.position() == SubtitleCue.SubtitlePosition.BOTTOM ? baseFontSize : titleSize)
+                * style.scale());
+        tags.append("\\fs").append(Math.max(8, size));
+        int rgb = style.colorRgb();
+        // ASS colours are BGR, not RGB.
+        tags.append(String.format(Locale.ROOT, "\\c&H%02X%02X%02X&", rgb & 0xFF, (rgb >> 8) & 0xFF, (rgb >> 16) & 0xFF));
+        tags.append(style.bold() ? "\\b1" : "\\b0");
+        tags.append(style.italic() ? "\\i1" : "\\i0");
+        if (style.fadeMs() > 0) {
+            tags.append("\\fad(").append(style.fadeMs()).append(',').append(style.fadeMs()).append(')');
+        }
+        return tags.toString();
     }
 
     public static Path write(CinematicProject project, Path output, int playResX, int playResY) throws IOException {
