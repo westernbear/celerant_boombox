@@ -841,8 +841,8 @@ final class MagicMvCapture {
         render.setSize(outWidth, outHeight);
         render.setFit(RenderSettings.FitMode.CROP);
         render.setSupersample(1);
-        render.setCrf(20);
-        render.setPreset("fast");
+        render.setCrf(28);
+        render.setPreset("medium");
         render.setGrade(0.02F, 1.07F, 1.16F, 1.0F, 0.30F, 2.2F);
         render.setFade(1.3, 2.6);
         render.setBurnSubtitles(true);
@@ -1248,11 +1248,11 @@ final class MagicMvCapture {
 
         // Intro credits + title card.
         sub(project, 6.3, 9.0, "MUSIC · SYNTHESISED IN-GAME", TOP, small);
-        sub(project, 9.2, 11.8, "STARRING · SENDAGAYA SHINO", BOT, small);
+        sub(project, 9.2, 11.8, "STARRING · FURINA · VRM BY MADOKA-SENPAI", BOT, small);
         sub(project, 12.0, 14.6, "RENDERED WITH CELERANT BOOMBOX", TOP, small);
         sub(project, 14.9, 20.1, "AN IN-GAME MUSIC VIDEO", TOP, small);
         sub(project, 15.0, 20.1, "MAGIC", MID, huge);
-        sub(project, 15.3, 20.1, "CELERANT BOOMBOX · SHINO", BOT, small);
+        sub(project, 15.3, 20.1, "CELERANT BOOMBOX · FURINA", BOT, small);
 
         // Verse 1.
         sub(project, 16.5, 20.2, "I step into the morning light", BOT, lyric);

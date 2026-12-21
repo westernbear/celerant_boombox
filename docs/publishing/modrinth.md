@@ -134,7 +134,7 @@ A ready script and GitHub Actions workflow are included:
 - With a Modrinth personal access token that has `PROJECT_CREATE`, `PROJECT_WRITE` and `VERSION_CREATE` scopes:
 
   ```bash
-  # Create the celerant-boombox project, upload both Fabric/NeoForge versions + 8 gallery images, request review
+  # Create the celerant-boombox project, upload both Fabric/NeoForge versions + 10 gallery images, request review
   MODRINTH_TOKEN=... python scripts/publish_modrinth.py --submit
 
   # Or upload a new version to an existing project
@@ -146,7 +146,7 @@ A ready script and GitHub Actions workflow are included:
   **Publish to Modrinth** workflow (`workflow_dispatch`). It builds/tests the jars and runs the script.
 
 Modrinth still requires account-level moderator review before a new project or version becomes public; the script
-submits the request. It syncs the eight gallery images from `docs/gallery/` (replacing the script-managed entries) and updates the
+submits the request. It syncs the ten gallery images from `docs/gallery/` (replacing the script-managed entries) and updates the
 project body/summary when `--project-id` is supplied; add a showcase video from the Modrinth dashboard afterward.
 
 ## Gallery upload order

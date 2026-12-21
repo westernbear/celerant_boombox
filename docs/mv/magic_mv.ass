@@ -1,0 +1,108 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,52,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,59,59,59,1
+Style: Title,Arial,70,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,1,0,0,0,100,100,0,0,1,3,1,8,59,59,59,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:06.30,0:00:09.00,Title,,0,0,0,,{\an8\fs43\c&HFFFFFF&\b0\i0\fad(120,120)}MUSIC · SYNTHESISED IN-GAME
+Dialogue: 0,0:00:09.20,0:00:11.80,Default,,0,0,0,,{\an2\fs32\c&HFFFFFF&\b0\i0\fad(120,120)}STARRING · FURINA · VRM BY MADOKA-SENPAI
+Dialogue: 0,0:00:12.00,0:00:14.60,Title,,0,0,0,,{\an8\fs43\c&HFFFFFF&\b0\i0\fad(120,120)}RENDERED WITH CELERANT BOOMBOX
+Dialogue: 0,0:00:14.90,0:00:20.10,Title,,0,0,0,,{\an8\fs43\c&HFFFFFF&\b0\i0\fad(120,120)}AN IN-GAME MUSIC VIDEO
+Dialogue: 0,0:00:15.00,0:00:20.10,Title,,0,0,0,,{\an5\fnLobster Two\fs182\c&HFFFFFF&\b1\i1\fad(160,160)}MAGIC
+Dialogue: 0,0:00:15.30,0:00:20.10,Default,,0,0,0,,{\an2\fs32\c&HFFFFFF&\b0\i0\fad(120,120)}CELERANT BOOMBOX · FURINA
+Dialogue: 0,0:00:16.50,0:00:20.20,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}I step into the morning light
+Dialogue: 0,0:00:20.40,0:00:23.40,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}WALK
+Dialogue: 0,0:00:20.60,0:00:23.30,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}through the ember glow
+Dialogue: 0,0:00:23.60,0:00:27.10,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}through the embers, warm and gold
+Dialogue: 0,0:00:27.50,0:00:30.40,Title,,0,0,0,,{\an5\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}the water falls in my wake
+Dialogue: 0,0:00:29.20,0:00:30.40,Title,,0,0,0,,{\an8\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}Water FALLS
+Dialogue: 0,0:00:30.60,0:00:33.20,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}as I dance
+Dialogue: 0,0:00:31.90,0:00:33.50,Title,,0,0,0,,{\an8\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}let the wind
+Dialogue: 0,0:00:33.90,0:00:36.40,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}let the wind kiss my face
+Dialogue: 0,0:00:36.80,0:00:39.40,Title,,0,0,0,,{\an5\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}with every chance
+Dialogue: 0,0:00:37.60,0:00:39.50,Title,,0,0,0,,{\an8\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}every Step
+Dialogue: 0,0:00:39.70,0:00:41.80,Title,,0,0,0,,{\an8\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}Everywhere
+Dialogue: 0,0:00:42.00,0:00:43.20,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}you don't need a plan
+Dialogue: 0,0:00:43.40,0:00:46.90,Title,,0,0,0,,{\an8\fnLobster Two\fs182\c&HFFFFFF&\b1\i1\fad(160,160)}PLAN
+Dialogue: 0,0:00:43.80,0:00:46.90,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}you don't need a plan
+Dialogue: 0,0:00:47.10,0:00:50.60,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}take what's left and make it shine
+Dialogue: 0,0:00:50.90,0:00:52.20,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}GOLD
+Dialogue: 0,0:00:52.30,0:00:54.60,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}turn the dust to gold
+Dialogue: 0,0:00:54.85,0:00:56.40,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}HOME
+Dialogue: 0,0:00:54.90,0:00:57.50,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}oh I know it's a long and winding road
+Dialogue: 0,0:00:55.70,0:00:58.50,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}far from home, breathing in the smoke
+Dialogue: 0,0:00:56.60,0:00:58.60,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}don't let go
+Dialogue: 0,0:00:58.60,0:01:01.00,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}of the MAGIC in your hand
+Dialogue: 0,0:00:59.50,0:01:01.20,Title,,0,0,0,,{\an5\fnLobster Two\fs182\c&HFFFFFF&\b1\i1\fad(160,160)}WORLD
+Dialogue: 0,0:01:01.40,0:01:03.00,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}you will stand on top of the world
+Dialogue: 0,0:01:03.40,0:01:06.80,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}you will stand on top of the world
+Dialogue: 0,0:01:18.60,0:01:22.20,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}I always dreamed of dancing with the stars
+Dialogue: 0,0:01:22.40,0:01:25.00,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}they seemed so far, so far away
+Dialogue: 0,0:01:25.20,0:01:28.60,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}I knew the road would test my heart
+Dialogue: 0,0:01:28.80,0:01:32.30,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}but I never once looked away
+Dialogue: 0,0:01:29.90,0:01:31.40,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}Everywhere
+Dialogue: 0,0:01:32.70,0:01:36.30,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}with every road a chance to grow
+Dialogue: 0,0:01:36.50,0:01:40.20,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}I see it everywhere I go
+Dialogue: 0,0:01:40.40,0:01:44.00,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}take the leap and you might succeed
+Dialogue: 0,0:01:44.20,0:01:47.60,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}turn the dust to gold
+Dialogue: 0,0:01:47.95,0:01:49.80,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}on top of the
+Dialogue: 0,0:01:47.95,0:01:49.80,Title,,0,0,0,,{\an5\fnLobster Two\fs182\c&HFFFFFF&\b1\i1\fad(160,160)}WORLD
+Dialogue: 0,0:01:47.95,0:01:51.50,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}oh I know it's a long and winding road
+Dialogue: 0,0:01:49.90,0:01:53.00,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}far from home, breathing in the smoke
+Dialogue: 0,0:01:53.20,0:01:55.60,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}don't let go of the magic in your hand
+Dialogue: 0,0:01:55.80,0:01:58.20,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}you will stand on top of the world
+Dialogue: 0,0:01:58.45,0:01:59.30,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}KNOW
+Dialogue: 0,0:02:00.30,0:02:02.00,Title,,0,0,0,,{\an8\fs50\c&HC4E9FF&\b0\i0\fad(120,120)}THAT IT'S A LONELY ROAD
+Dialogue: 0,0:02:00.40,0:02:02.10,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}KNOW
+Dialogue: 0,0:02:02.20,0:02:05.90,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}AND YOU DON'T KNOW
+Dialogue: 0,0:02:02.40,0:02:03.00,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}WHERE?
+Dialogue: 0,0:02:02.90,0:02:03.60,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}WHERE?
+Dialogue: 0,0:02:03.40,0:02:04.00,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}WHERE?
+Dialogue: 0,0:02:03.90,0:02:04.50,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}WHERE?
+Dialogue: 0,0:02:04.40,0:02:05.10,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}WHERE?
+Dialogue: 0,0:02:06.10,0:02:07.80,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}IF YOU'LL MAKE IT
+Dialogue: 0,0:02:08.00,0:02:09.50,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}FOR YOU
+Dialogue: 0,0:02:09.70,0:02:11.60,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}ON TOP OF THE
+Dialogue: 0,0:02:11.80,0:02:12.70,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}OH!
+Dialogue: 0,0:02:12.90,0:02:14.10,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}know that it's a lonely road
+Dialogue: 0,0:02:14.30,0:02:16.30,Title,,0,0,0,,{\an5\fnLobster Two\fs182\c&HFFFFFF&\b1\i1\fad(160,160)}STAND
+Dialogue: 0,0:02:14.70,0:02:16.40,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}far from home
+Dialogue: 0,0:02:16.60,0:02:19.50,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}breathing in the smoke
+Dialogue: 0,0:02:19.80,0:02:21.10,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}FOR
+Dialogue: 0,0:02:21.40,0:02:24.90,Title,,0,0,0,,{\an8\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}LONELY ROAD
+Dialogue: 0,0:02:21.50,0:02:24.90,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}oh I know it's a long and winding road
+Dialogue: 0,0:02:25.30,0:02:26.00,Title,,0,0,0,,{\an5\fnLobster Two\fs182\c&HFFFFFF&\b1\i1\fad(160,160)}HOME
+Dialogue: 0,0:02:26.20,0:02:29.50,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}in the smoke, don't let go
+Dialogue: 0,0:02:29.70,0:02:33.40,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}of the magic in your hand
+Dialogue: 0,0:02:33.80,0:02:35.40,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}don't let go
+Dialogue: 0,0:02:35.70,0:02:37.30,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}FOR
+Dialogue: 0,0:02:37.50,0:02:38.80,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}WORLD
+Dialogue: 0,0:02:38.95,0:02:40.20,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}you will stand on top of the world
+Dialogue: 0,0:02:40.40,0:02:42.00,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}don't let go
+Dialogue: 0,0:02:42.20,0:02:45.00,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}oh I know it's a long and winding road
+Dialogue: 0,0:02:45.20,0:02:50.30,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}don't let go of the magic in your hand
+Dialogue: 0,0:02:50.60,0:02:52.60,Title,,0,0,0,,{\an8\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}LONELY ROAD
+Dialogue: 0,0:02:52.80,0:02:53.50,Title,,0,0,0,,{\an8\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}HOME
+Dialogue: 0,0:02:53.70,0:02:56.10,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}far from home, in the smoke
+Dialogue: 0,0:02:56.40,0:03:00.60,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}don't let go of the magic in your hand
+Dialogue: 0,0:03:00.90,0:03:02.00,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}FOR
+Dialogue: 0,0:03:00.90,0:03:06.80,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}for you will stand on top of the world
+Dialogue: 0,0:03:02.10,0:03:03.40,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}ON TOP OF
+Dialogue: 0,0:03:03.50,0:03:06.80,Title,,0,0,0,,{\an5\fnLobster Two\fs182\c&HFFFFFF&\b1\i1\fad(160,160)}WORLD
+Dialogue: 0,0:03:07.00,0:03:08.80,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}for you will stand on top of the world
+Dialogue: 0,0:03:09.00,0:03:10.40,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}don't let go
+Dialogue: 0,0:03:10.60,0:03:12.50,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}of the magic in your hand
+Dialogue: 0,0:03:12.70,0:03:13.90,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}you will stand on top of the world
+Dialogue: 0,0:03:14.30,0:03:15.50,Title,,0,0,0,,{\an8\fnLobster Two\fs88\c&HDAF3FF&\b1\i1\fad(140,140)}don't let go
+Dialogue: 0,0:03:15.70,0:03:19.20,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}ON TOP OF THE WORLD
+Dialogue: 0,0:03:15.75,0:03:19.20,Default,,0,0,0,,{\an2\fnLobster Two\fs65\c&HDAF3FF&\b1\i1\fad(140,140)}you will stand on top of the world
+Dialogue: 0,0:03:19.50,0:03:21.70,Title,,0,0,0,,{\an5\fnLobster Two\fs144\c&HE4F6FF&\b1\i1\fad(120,120)}CELERANT BOOMBOX
+Dialogue: 0,0:03:19.70,0:03:21.70,Default,,0,0,0,,{\an2\fs32\c&HFFFFFF&\b0\i0\fad(120,120)}Magic MV · rendered in-game
