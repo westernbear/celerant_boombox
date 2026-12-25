@@ -11,6 +11,7 @@ import io.github.singlerr.boombox.cinematic.CameraSample;
 import io.github.singlerr.boombox.cinematic.CinematicProject;
 import io.github.singlerr.boombox.cinematic.Easing;
 import io.github.singlerr.boombox.cinematic.ExpressionKeyframe;
+import io.github.singlerr.boombox.cinematic.HitKeyframe;
 import io.github.singlerr.boombox.cinematic.Marker;
 import io.github.singlerr.boombox.cinematic.ProjectHistory;
 import io.github.singlerr.boombox.cinematic.ProjectStore;
@@ -1425,6 +1426,10 @@ public final class BoomboxEditorScreen extends Screen {
                     continue;
                 }
                 graphics.fill(mx, rulerTop + 1, mx + 2, rulerBottom, 0xFFFF7AD9);
+            }
+            for (HitKeyframe hit : project().hits()) {
+                int hx = (int) Math.round(timeToX(hit.time()));
+                graphics.fill(hx, rulerBottom - 5, hx + 1, rulerBottom, 0xFFFF9A5C);
             }
 
             List<CameraKeyframe> cameraKeys = cameraKeysForEditing();

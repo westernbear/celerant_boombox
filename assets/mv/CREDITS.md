@@ -1,4 +1,12 @@
-﻿# MV asset credits
+# MV asset credits
+
+Night Shift, the current film:
+
+- `avatarsample_d_darkness.vrm`: AvatarSample_D_Darkness by the VRoid Project, [CC0 1.0](https://vroid.pixiv.help/hc/en-us/articles/360012381793), from [VRoid Hub](https://hub.vroid.com/characters/675572020956181239/models/6535695942068248968).
+- `night_shift.wav`: original music, synthesised by `scripts/generate_phonk.py`, CC0 1.0.
+- `night_shift_moves.json`: motions generated with [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) and turned into pose keys by `scripts/bake_motion.py`.
+
+Earlier films and the editor gallery:
 
 - `shino.vrm` — Sendagaya Shino by the VRoid Project, CC0 1.0 (via OpenGameArt). Used by the Neon Blossom dance MV.
 - `neon_blossom.wav` — 22.5s edit of "Bouncy Hamster Dancing" by cynicmusic, CC0 1.0 (OpenGameArt), trimmed at 15.835s for the 128 BPM video.

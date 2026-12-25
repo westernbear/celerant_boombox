@@ -10,6 +10,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** A named cinematic camera with its own keyframe path and procedural modifiers. */
 public final class CameraTrack {
+    /** Two keys closer than this are a cut: the path on one side says nothing about the other. */
+    private static final double CUT_SECONDS = 1e-3;
+
     private final String name;
     private final List<CameraKeyframe> keys = new ArrayList<>();
     private final CameraModifiers modifiers = new CameraModifiers();
@@ -153,7 +156,13 @@ public final class CameraTrack {
             return slope(keys.get(last - 1), keys.get(last));
         }
         CameraKeyframe previous = keys.get(index - 1);
+        CameraKeyframe at = keys.get(index);
         CameraKeyframe next = keys.get(index + 1);
+        boolean cutBefore = at.time() - previous.time() < CUT_SECONDS;
+        boolean cutAfter = next.time() - at.time() < CUT_SECONDS;
+        if (cutBefore != cutAfter) {
+            return cutBefore ? slope(at, next) : slope(previous, at);
+        }
         double span = next.time() - previous.time();
         if (span <= 0.0) {
             return Vec3.ZERO;

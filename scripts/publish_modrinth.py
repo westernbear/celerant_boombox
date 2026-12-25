@@ -37,8 +37,8 @@ PROJECT_TYPE = "mod"
 SLUG = "celerant-boombox"
 TITLE = "Celerant Boombox"
 SUMMARY = (
-    "Multi-camera cinematic recorder + VRM acting timeline for Celerant avatars "
-    "(expressions, poses, IK, VMD). Editor, live preview, PNG/MP4 export. Fabric + NeoForge, MC 26.3."
+    "Direct a music video in Minecraft: cameras, VRM acting, beat hits, and slow motion on one timeline, "
+    "exported as MP4. Addon for Celerant."
 )
 SOURCE_URL = "https://github.com/westernbear/celerant_boombox"
 ISSUES_URL = "https://github.com/westernbear/celerant_boombox/issues"
@@ -172,24 +172,34 @@ def upload_version(token: str, project_id: str, version: str, loader: str, jar: 
 
 
 GALLERY = [
-    ("01-timeline-camera.png", "Timeline editor & camera inspector",
-     "Camera and expression tracks, scrubbable playhead, keyframe inspector and live world preview.", True),
-    ("02-expression-inspector.png", "Expression key inspector",
+    ("media/night-shift.webp", "Night Shift",
+     "A drift-phonk film recorded and exported inside Minecraft with Boombox.", True),
+    ("media/hits.webp", "Hit the beat",
+     "The same shots without and with hits on the beat.", False),
+    ("media/bullet-time.webp", "Stop the world, not the camera",
+     "World speed keys hold the rain in the air while the camera moves on.", False),
+    ("media/editor.webp", "The film on the timeline",
+     "Scrubbing through Night Shift in the timeline editor.", False),
+    ("media/close-up.jpg", "Focus pulls and expressions",
+     "A close-up from Night Shift.", False),
+    ("media/drift.jpg", "Cameras that ride along",
+     "A drift from Night Shift.", False),
+    ("media/dance.jpg", "Dances as pose keys",
+     "The avatar dances while the car circles around her.", False),
+    ("media/tunnel.jpg", "Works with your ShaderPack",
+     "The tunnel of Night Shift with Complementary Unbound.", False),
+    ("gallery/01-timeline-camera.png", "Timeline editor & camera inspector",
+     "Camera and expression tracks, scrubbable playhead, keyframe inspector and live world preview.", False),
+    ("gallery/02-expression-inspector.png", "Expression key inspector",
      "VRM expression track with name/weight editing and clear keys.", False),
-    ("03-project-browser.png", "Project browser",
+    ("gallery/03-project-browser.png", "Project browser",
      "Open saved projects from the in-editor browser.", False),
-    ("04-playback-zoomed.png", "Zoomed timeline during playback preview",
+    ("gallery/04-playback-zoomed.png", "Zoomed timeline during playback preview",
      "Zoomed timeline with live camera preview during editor playback.", False),
-    ("05-wide-end-key.png", "Wide end shot",
+    ("gallery/05-wide-end-key.png", "Wide end shot",
      "Wide camera view with the final keyframe selected.", False),
-    ("06-avatar-preview-wave.png", "Live preview with the loaded Shino VRM avatar",
+    ("gallery/06-avatar-preview-wave.png", "Live preview with the loaded Shino VRM avatar",
      "Boombox playback preview driving the CC0 Sendagaya Shino VRM avatar with expression and pose tracks.", False),
-    ("07-avatar-preview-wide.png", "Live preview - finale pose",
-     "Wide live preview of the loaded Shino VRM avatar during the finale pose.", False),
-    ("08-neon-blossom-mv.png", "Neon Blossom dance music video",
-     "Still frame from the 22.5s Neon Blossom dance MV rendered in-game with Boombox.", False),
-    ("09-magic-mv.png", "Magic MV - 202s in-game lyric music video",
-     "Still frame from the 202s Magic MV recreation rendered in-game with Boombox.", False),
 ]
 
 
@@ -220,19 +230,19 @@ def upload_gallery(token: str, project_id: str) -> None:
                 except SystemExit as error:
                     print(f"  warning: could not remove gallery image {image.get('title')}: {error}")
     for ordering, (filename, title, description, featured) in enumerate(GALLERY, start=1):
-        path = ROOT / "docs" / "gallery" / filename
+        path = ROOT / "docs" / filename
         if not path.is_file():
             print(f"  gallery image missing, skipped: {filename}")
             continue
         query = urllib.parse.urlencode({
-            "ext": "png",
+            "ext": path.suffix[1:],
             "featured": str(featured).lower(),
             "title": title,
             "description": description,
             "ordering": ordering,
         })
         request_json("POST", f"/project/{project_id}/gallery?{query}", token,
-                     path.read_bytes(), "image/png")
+                     path.read_bytes(), "image/jpeg" if path.suffix == ".jpg" else "image/" + path.suffix[1:])
         print(f"  uploaded gallery image {filename}")
 
 

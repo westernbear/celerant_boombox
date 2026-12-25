@@ -6,14 +6,7 @@ from the command line with `gh` (authenticated as a repository admin).
 ## About / description
 
 ```text
-Flashback-style cinematic camera & VRM expression recorder for Minecraft 26.3 (Fabric + NeoForge), built for
-Celerant avatars. In-game timeline editor, live preview, PNG/MP4 export.
-```
-
-Single-line version for the About field:
-
-```text
-Flashback-style cinematic camera & VRM expression recorder for Minecraft 26.3 (Fabric + NeoForge) with an in-game timeline editor, live preview and PNG/MP4 export for Celerant VRM avatars.
+Direct a music video inside Minecraft 26.3: cameras, VRM acting, beat hits, and slow motion on one timeline, exported as MP4. Addon for Celerant (Fabric + NeoForge).
 ```
 
 ## Homepage URL

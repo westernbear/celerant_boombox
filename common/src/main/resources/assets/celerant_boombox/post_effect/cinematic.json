@@ -31,7 +31,13 @@
           {"name": "ReverseDepth", "type": "float", "value": 1.0},
           {"name": "RayStrength", "type": "float", "value": 0.2},
           {"name": "Aspect", "type": "float", "value": 1.7778},
-          {"name": "TanHalfFov", "type": "float", "value": 0.7}
+          {"name": "TanHalfFov", "type": "float", "value": 0.7},
+          {"name": "HitZoom", "type": "float", "value": 0.0},
+          {"name": "HitSplit", "type": "float", "value": 0.0},
+          {"name": "HitFlash", "type": "float", "value": 0.0},
+          {"name": "HitInvert", "type": "float", "value": 0.0},
+          {"name": "HitShakeX", "type": "float", "value": 0.0},
+          {"name": "HitShakeY", "type": "float", "value": 0.0}
         ]
       }
     },

@@ -4,23 +4,36 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-25
 
 ### Added
 
+- **Beat hits**: `/boombox hit beat <bpm> <start> <end> <kind>` puts an impact on every beat, and `/boombox hit add` a
+  single one. Kinds: `zoom`, `split` (colour fringes), `flash`, `invert`, `shake`. They show in the preview, on the ruler
+  of the editor, and in exports, and are saved as `hits`.
+- **World speed**: `/boombox time speed <time> <speed>` slows, stops, or speeds up the world, particles, spring bones, and
+  ShaderPack animation while the camera, poses, and music keep the time of the film. Saved as `speedKeys`.
+- `/boombox render frames <keep|delete>`: delete the PNG frames once the MP4 is complete.
 - **Styled subtitle cues**: `SubtitleCue` accepts an optional `style` (`font`, `scale`, `color`, `bold`, `italic`,
-  `fade` ms) for kinetic lyric/title typography. The ASS writer emits per-cue override tags (`\fn`, `\fs`, `\c`,
-  `\b`, `\i`, `\fad`), the preview overlay tints text with the cue colour, and projects without a style keep the
-  original Arial output byte-for-byte. JSON round-trips the style object.
-- **Magic MV recreation** (`docs/mv/magic-mv.md`, `docs/mv/magic-amv-analysis.md`): a 202 s, 16:9, 30 fps,
-  118-cut in-game lyric music video built from the mod's own project model — eight themed block backdrops, 29 camera
-  tracks, per-shot camera moves, focus pulls, custom pose acting, layered expressions, lip-sync vowels, styled
-  subtitles, the credited Genshin Impact **Furina V1** VRM by Madoka-Senpai (VRoid Hub, `assets/mv/furina.vrm`,
-  expressions mapped onto its MMD morphs) and an original CC0 synthesised soundtrack
-  (`assets/mv/magic_dawn.wav`). Follows the shot timing, palette script and typography system of the reference
-  "Magic" anime music video analysed in the docs.
-- `MagicMvCapture` production driver selectable with `-PboomboxMvProject=magic` (plus optional `-PboomboxMvRange`
-  for partial preview renders); existing `neon_blossom` production remains the default.
+  `fade` ms). Projects without a style look the same as before.
+- **Night Shift**, a 55-second drift-phonk film made with these tools, with its sources and
+  [production notes](docs/mv/night-shift.md).
+
+### Changed
+
+- Exports drive the world clock: the world, spring bones, particles, and ShaderPack animation move on by exactly one
+  picture per picture, however long it takes to render.
+- Tested with Celerant 1.7.0 and MCglTF 26.3-2.6.1. With this MCglTF version, depth of field and ambient occlusion no
+  longer blur or cut into toon-shaded avatars.
+
+### Fixed
+
+- The first pictures after a cut no longer show reflections and temporal effects from the shot before, or a world with
+  missing chunks. The new place is drawn a few times before it is recorded.
+- Two camera keys at one time make a clean cut. The path before and after it no longer bends towards the other shot.
+- The editor preview no longer shows your first-person body in front of the film camera.
+- Cameras that follow or look at a moving entity no longer stutter at 20 steps per second.
+- Exports no longer keep every frame in memory until ffmpeg starts, and write PNG files on several threads.
 
 ## [1.1.2] - 2026-12-18
 

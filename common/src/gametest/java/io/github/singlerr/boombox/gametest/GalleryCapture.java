@@ -239,7 +239,7 @@ final class GalleryCapture {
         return true;
     }
 
-    private static void reopenEditor(GameTestDriver driver) throws Exception {
+    static void reopenEditor(GameTestDriver driver) throws Exception {
         driver.runOnClient(client -> {
             if (client.gui.screen() != null) {
                 client.gui.setScreen(null);
@@ -249,14 +249,14 @@ final class GalleryCapture {
         driver.waitTicks(1);
     }
 
-    private static BoomboxEditorScreen editor(Minecraft client) {
+    static BoomboxEditorScreen editor(Minecraft client) {
         if (!(client.gui.screen() instanceof BoomboxEditorScreen editor)) {
             throw new AssertionError("Expected BoomboxEditorScreen, got " + client.gui.screen());
         }
         return editor;
     }
 
-    private static void captureScreenshot(GameTestDriver driver, Path out, String fileName) throws Exception {
+    static void captureScreenshot(GameTestDriver driver, Path out, String fileName) throws Exception {
         Path target = out.resolve(fileName);
         Path temp = out.resolve(fileName + ".tmp");
         Files.deleteIfExists(target);

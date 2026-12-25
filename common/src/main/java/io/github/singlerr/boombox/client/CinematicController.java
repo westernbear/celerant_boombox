@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.DoubleConsumer;
 
 import io.github.singlerr.boombox.cinematic.AudioTrack;
 import io.github.singlerr.boombox.cinematic.CameraKeyframe;
@@ -21,8 +22,10 @@ import io.github.singlerr.boombox.cinematic.CinematicProject;
 import io.github.singlerr.boombox.cinematic.Easing;
 import io.github.singlerr.boombox.cinematic.ExpressionKeyframe;
 import io.github.singlerr.boombox.cinematic.ExpressionState;
+import io.github.singlerr.boombox.cinematic.FilmClock;
 import io.github.singlerr.boombox.cinematic.FocusKeyframe;
 import io.github.singlerr.boombox.cinematic.FrameExporter;
+import io.github.singlerr.boombox.cinematic.HitKeyframe;
 import io.github.singlerr.boombox.cinematic.IkTarget;
 import io.github.singlerr.boombox.cinematic.LipSyncGenerator;
 import io.github.singlerr.boombox.cinematic.Marker;
@@ -35,6 +38,7 @@ import io.github.singlerr.boombox.cinematic.RagdollKeyframe;
 import io.github.singlerr.boombox.cinematic.RenderSettings;
 import io.github.singlerr.boombox.cinematic.ShakeSettings;
 import io.github.singlerr.boombox.cinematic.Shot;
+import io.github.singlerr.boombox.cinematic.SpeedKeyframe;
 import io.github.singlerr.boombox.cinematic.Subsequence;
 import io.github.singlerr.boombox.cinematic.SubtitleCue;
 import io.github.singlerr.boombox.cinematic.TitleLayout;
@@ -49,6 +53,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** Client-side cinematic state: recording, preview playback, and fixed-frame export. */
@@ -60,10 +65,14 @@ public final class CinematicController {
     private String recordingCamera = CinematicProject.MAIN_CAMERA;
 
     private boolean playing;
+    private static final int SETTLE_PICTURES = 12;
     private boolean exporting;
     private long playStartNanos;
     private double exportFps = CinematicProject.DEFAULT_FPS;
     private int exportFrameIndex;
+    /** Pictures that are drawn again after a cut but not kept, while the film stands still. */
+    private int settlePictures;
+    private boolean settling;
     private int exportTotalFrames;
     private int exportSupersample = 1;
     private double exportRangeStart = 0.0;
@@ -85,6 +94,8 @@ public final class CinematicController {
     private String appliedPoseKey;
     private Boolean savedSpringBonesEnabled;
     private final CameraRigState cameraRigState = new CameraRigState();
+    private final FilmClock filmClock = new FilmClock();
+    private DoubleConsumer frameListener;
 
     // Timeline editor preview: scrubs and plays the timeline without touching camera perspective or HUD.
     private boolean editorPreviewActive;
@@ -392,6 +403,7 @@ public final class CinematicController {
             stopPlayback(client, true);
         }
         editorPreviewActive = true;
+        leaveFirstPerson(client);
         editorPlaying = false;
         editorPausedTime = 0.0;
         editorSavedAvatar = CelerantBridge.readAvatar().orElse(null);
@@ -444,6 +456,7 @@ public final class CinematicController {
             return;
         }
         editorPreviewActive = false;
+        client.options.setCameraType(previousCameraType);
         editorPlaying = false;
         editorPausedTime = 0.0;
         audioPlayer.stop();
@@ -560,6 +573,8 @@ public final class CinematicController {
         exportTimeScale = project.timeScale();
         exportTotalFrames = created.totalFrames();
         exportFrameIndex = 0;
+        settlePictures = SETTLE_PICTURES;
+        settling = false;
         playing = true;
         exporting = true;
         firedMarkers.clear();
@@ -708,15 +723,20 @@ public final class CinematicController {
         }
     }
 
+    /** In first person the game draws only the arms or a headless body, and puts it where the film camera is. */
+    private void leaveFirstPerson(Minecraft client) {
+        previousCameraType = client.options.getCameraType();
+        if (previousCameraType.isFirstPerson()) {
+            client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+    }
+
     private void prepareCinematicMode(Minecraft client) {
         if (cinematicModePrepared) {
             return;
         }
         cinematicModePrepared = true;
-        previousCameraType = client.options.getCameraType();
-        if (previousCameraType.isFirstPerson()) {
-            client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        }
+        leaveFirstPerson(client);
         if (!client.gui.hud.isHidden()) {
             client.gui.hud.toggle();
             hudHiddenByUs = true;
@@ -736,9 +756,7 @@ public final class CinematicController {
             return;
         }
         cinematicModePrepared = false;
-        if (previousCameraType != null) {
-            client.options.setCameraType(previousCameraType);
-        }
+        client.options.setCameraType(previousCameraType);
         if (hudHiddenByUs && client.gui.hud.isHidden()) {
             client.gui.hud.toggle();
         }
@@ -820,6 +838,34 @@ public final class CinematicController {
         return elapsed * project.timeScale();
     }
 
+    /**
+     * Milliseconds the world moves on before the next picture, or -1 while the wall clock rules. An export hands the
+     * world exactly the time of one picture, however long the picture takes to render.
+     */
+    public long gameClockStep(long nowMillis) {
+        if (exporting) {
+            double captureFps = exportFps * Math.max(1, exportSupersample);
+            return filmClock.export(settling ? 0.0 : exportTimeScale / captureFps, project.worldSpeedAt(currentTime()),
+                    System.nanoTime());
+        }
+        Double time = playing || editorPlaying ? activeSampleTime() : null;
+        if (time != null && !project.speedKeys().isEmpty()) {
+            return filmClock.preview(nowMillis, project.worldSpeedAt(time), System.nanoTime());
+        }
+        filmClock.stop();
+        return -1L;
+    }
+
+    /** The time ShaderPacks animate with; it follows {@link #gameClockStep}. */
+    public long shaderClock(long nowNanos) {
+        return filmClock.running() ? filmClock.shaderNanos() : nowNanos;
+    }
+
+    /** Runs before the camera of every previewed or exported picture is placed, with the film time in seconds. */
+    public void setFrameListener(DoubleConsumer listener) {
+        frameListener = listener;
+    }
+
     /** Current preview/playback/export timeline time for overlays, or null when idle. */
     public Double activeTime() {
         return activeSampleTime();
@@ -851,6 +897,9 @@ public final class CinematicController {
         if (time == null) {
             return null;
         }
+        if (frameListener != null) {
+            frameListener.accept(time);
+        }
         Minecraft client = Minecraft.getInstance();
         WorldReplay.syncProject(client, project, time);
         syncExpression(time);
@@ -876,8 +925,7 @@ public final class CinematicController {
         if (client == null || client.player == null) {
             return null;
         }
-        Vec3 position = client.player.position();
-        return new PlayerAnchor(position.x, position.y, position.z);
+        return EntityTargetResolver.anchor(client, client.player);
     }
 
     private void syncExpression(double time) {
@@ -1006,17 +1054,39 @@ public final class CinematicController {
         audioPlayer.play(gameDir(client), track, Math.max(timelineTime, track.startOffset()));
     }
 
+    /**
+     * True when the camera jumps between two pictures. The first pictures from a new place would show the history of a
+     * ShaderPack from the old one and miss the buildings that the renderer has not found yet.
+     */
+    static boolean isCut(CameraSample before, CameraSample after) {
+        if (before == null || after == null) {
+            return false;
+        }
+        double turn = Math.abs(Mth.wrapDegrees(after.yaw() - before.yaw())) + Math.abs(after.pitch() - before.pitch());
+        return before.position().distanceToSqr(after.position()) > 4.0 || turn > 30.0;
+    }
+
     /** Called by the Minecraft mixin after each rendered frame. */
     public void afterFrame(Minecraft client) {
         if (!exporting || !playing) {
             return;
         }
+        if (settlePictures > 0) {
+            settlePictures--;
+            settling = true;
+            return;
+        }
+        settling = false;
         if (exportFrameIndex < exportTotalFrames) {
             FrameExporter current = exporter;
             if (current != null) {
                 current.capture(client, exportFrameIndex);
             }
+            CameraSample before = sampleCameraAt(currentTime());
             exportFrameIndex++;
+            if (exportFrameIndex < exportTotalFrames && isCut(before, sampleCameraAt(currentTime()))) {
+                settlePictures = SETTLE_PICTURES;
+            }
         }
         if (exportFrameIndex >= exportTotalFrames) {
             FrameExporter finished = exporter;
@@ -1389,6 +1459,76 @@ public final class CinematicController {
         return "Freeze client world/entities while exporting: " + (enabled ? "on" : "off");
     }
 
+    public String setRenderKeepFrames(boolean keep) {
+        project.renderSettings().setKeepFrames(keep);
+        return "PNG frames after encoding: " + (keep ? "keep" : "delete");
+    }
+
+    public String addHit(double time, String kind, float strength, double decay) {
+        HitKeyframe hit = hit(time, kind, strength, decay);
+        project.addHit(hit);
+        return "Added " + describe(hit);
+    }
+
+    /** The same hit on every beat from {@code start} until {@code end}. */
+    public String addHitsOnBeat(double bpm, double start, double end, String kind, float strength, double decay) {
+        if (end <= start) {
+            throw new IllegalArgumentException("End must be after start");
+        }
+        double beat = 60.0 / bpm;
+        int count = (int) Math.ceil((end - start) / beat - 1e-6);
+        if (project.hits().size() + count > CinematicProject.MAX_KEYS) {
+            throw new IllegalStateException("Too many hits");
+        }
+        for (int i = 0; i < count; i++) {
+            project.addHit(hit(start + i * beat, kind, strength, decay));
+        }
+        return String.format(Locale.ROOT, "Added %d %s hit(s) at %.2f BPM", count, kind, bpm);
+    }
+
+    private static HitKeyframe hit(double time, String kind, float strength, double decay) {
+        HitKeyframe.Kind parsed = HitKeyframe.Kind.parse(kind);
+        return new HitKeyframe(time, parsed, strength > 0.0F ? strength : parsed.defaultStrength,
+                decay > 0.0 ? decay : parsed.defaultDecay);
+    }
+
+    private static String describe(HitKeyframe hit) {
+        return String.format(Locale.ROOT, "%s hit at %.2fs: strength %.2f, decay %.2fs",
+                hit.kind().id(), hit.time(), hit.strength(), hit.decay());
+    }
+
+    public String listHits() {
+        if (project.hits().isEmpty()) {
+            return "No hits";
+        }
+        StringBuilder builder = new StringBuilder("Hits: ");
+        for (int i = 0; i < project.hits().size(); i++) {
+            builder.append(i > 0 ? " | #" : "#").append(i + 1).append(' ').append(describe(project.hits().get(i)));
+        }
+        return builder.toString();
+    }
+
+    public String removeHit(int index) {
+        return "Removed " + describe(project.removeHit(index));
+    }
+
+    public String clearHits() {
+        int count = project.hits().size();
+        project.clearHits();
+        return "Cleared " + count + " hit(s)";
+    }
+
+    public String addSpeedKey(double time, double speed) {
+        project.addSpeedKey(new SpeedKeyframe(time, speed));
+        return String.format(Locale.ROOT, "The world runs at %.2fx from %.2fs", speed, time);
+    }
+
+    public String clearSpeedKeys() {
+        int count = project.speedKeys().size();
+        project.clearSpeedKeys();
+        return "Cleared " + count + " world speed key(s)";
+    }
+
     public String setTimeScale(double timeScale) {
         project.setTimeScale(timeScale);
         return String.format(Locale.ROOT, "Time dilation: %.2fx", timeScale);
@@ -1397,7 +1537,10 @@ public final class CinematicController {
     public String timeSummary() {
         return String.format(Locale.ROOT,
                 "Time dilation: %.2fx (preview and export; output duration is divided by %.2f; audio tempo follows when muxed)",
-                project.timeScale(), project.timeScale());
+                project.timeScale(), project.timeScale())
+                + (project.speedKeys().isEmpty() ? "" : "; world speed " + project.speedKeys().stream()
+                .map(key -> String.format(Locale.ROOT, "%.2fs %.2fx", key.time(), key.speed()))
+                .collect(java.util.stream.Collectors.joining(", ")));
     }
 
     // ---- body pose track / depth-of-field focus track ----
@@ -1756,6 +1899,7 @@ public final class CinematicController {
                 .append(", ao ").append(String.format(Locale.ROOT, "%.2f", render.ambientOcclusion()))
                 .append(", rays ").append(String.format(Locale.ROOT, "%.2f", render.rayTracing()))
                 .append(", freeze ").append(render.freezeWorld() ? "on" : "off")
+                .append(", frames ").append(render.keepFrames() ? "keep" : "delete")
                 .append(String.format(Locale.ROOT, ", time %.2fx", project.timeScale()));
         if (render.hasFade()) {
             builder.append(String.format(Locale.ROOT, ", fade %.2f/%.2f", render.fadeIn(), render.fadeOut()));

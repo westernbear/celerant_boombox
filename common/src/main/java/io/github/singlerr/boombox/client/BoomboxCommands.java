@@ -20,6 +20,7 @@ import io.github.singlerr.boombox.cinematic.CinematicProject;
 import io.github.singlerr.boombox.cinematic.Easing;
 import io.github.singlerr.boombox.cinematic.PoseLibrary;
 import io.github.singlerr.boombox.cinematic.ProjectStore;
+import io.github.singlerr.boombox.cinematic.SpeedKeyframe;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.SharedSuggestionProvider;
 
@@ -55,6 +56,9 @@ public final class BoomboxCommands {
                 SharedSuggestionProvider.suggest(controller().project().cameraNames(), builder);
         SuggestionProvider<S> shotIndices = indexSuggestionProvider(() -> controller().project().shots().size());
         SuggestionProvider<S> poseIndices = indexSuggestionProvider(() -> controller().project().poseKeys().size());
+        SuggestionProvider<S> hitIndices = indexSuggestionProvider(() -> controller().project().hits().size());
+        SuggestionProvider<S> hitKinds = (context, builder) -> SharedSuggestionProvider.suggest(
+                List.of("zoom", "split", "flash", "invert", "shake"), builder);
         SuggestionProvider<S> focusIndices = indexSuggestionProvider(() -> controller().project().focusKeys().size());
         SuggestionProvider<S> poseNames = (context, builder) ->
                 SharedSuggestionProvider.suggest(PoseLibrary.presetNames(), builder);
@@ -386,6 +390,11 @@ public final class BoomboxCommands {
                                     }
                                     return controller().setRenderFreezeWorld(state.equals("on"));
                                 }))))
+                .then(source.literal("frames")
+                        .then(source.literal("keep")
+                                .executes(context -> run(source, context, () -> controller().setRenderKeepFrames(true))))
+                        .then(source.literal("delete")
+                                .executes(context -> run(source, context, () -> controller().setRenderKeepFrames(false)))))
                 .then(source.literal("rays")
                         .then(source.argument("strength", FloatArgumentType.floatArg(0.0F, 1.0F))
                                 .executes(context -> run(source, context,
@@ -401,6 +410,15 @@ public final class BoomboxCommands {
                                 .executes(context -> run(source, context,
                                         () -> controller().setTimeScale(
                                                 DoubleArgumentType.getDouble(context, "value"))))))
+                .then(source.literal("speed")
+                        .then(source.argument("time", DoubleArgumentType.doubleArg(0.0, 86400.0))
+                                .then(source.argument("speed", DoubleArgumentType.doubleArg(0.0, SpeedKeyframe.MAX_SPEED))
+                                        .executes(context -> run(source, context,
+                                                () -> controller().addSpeedKey(
+                                                        DoubleArgumentType.getDouble(context, "time"),
+                                                        DoubleArgumentType.getDouble(context, "speed"))))))
+                        .then(source.literal("clear")
+                                .executes(context -> run(source, context, () -> controller().clearSpeedKeys()))))
                 .then(source.literal("show")
                         .executes(context -> run(source, context, () -> controller().timeSummary())));
 
@@ -491,6 +509,55 @@ public final class BoomboxCommands {
                                 .suggests(focusIndices)
                                 .executes(context -> run(source, context,
                                         () -> controller().removeFocusKey(IntegerArgumentType.getInteger(context, "index") - 1)))));
+
+        var hit = source.literal("hit")
+                .then(source.literal("add")
+                        .then(source.argument("time", DoubleArgumentType.doubleArg(0.0, 86400.0))
+                                .then(source.argument("kind", StringArgumentType.word())
+                                        .suggests(hitKinds)
+                                        .executes(context -> run(source, context,
+                                                () -> controller().addHit(
+                                                        DoubleArgumentType.getDouble(context, "time"),
+                                                        StringArgumentType.getString(context, "kind"), 0.0F, 0.0)))
+                                        .then(source.argument("strength", FloatArgumentType.floatArg(0.01F, 4.0F))
+                                                .then(source.argument("decay", DoubleArgumentType.doubleArg(0.01, 10.0))
+                                                        .executes(context -> run(source, context,
+                                                                () -> controller().addHit(
+                                                                        DoubleArgumentType.getDouble(context, "time"),
+                                                                        StringArgumentType.getString(context, "kind"),
+                                                                        FloatArgumentType.getFloat(context, "strength"),
+                                                                        DoubleArgumentType.getDouble(context, "decay")))))))))
+                .then(source.literal("beat")
+                        .then(source.argument("bpm", DoubleArgumentType.doubleArg(20.0, 400.0))
+                                .then(source.argument("start", DoubleArgumentType.doubleArg(0.0, 86400.0))
+                                        .then(source.argument("end", DoubleArgumentType.doubleArg(0.0, 86400.0))
+                                                .then(source.argument("kind", StringArgumentType.word())
+                                                        .suggests(hitKinds)
+                                                        .executes(context -> run(source, context,
+                                                                () -> controller().addHitsOnBeat(
+                                                                        DoubleArgumentType.getDouble(context, "bpm"),
+                                                                        DoubleArgumentType.getDouble(context, "start"),
+                                                                        DoubleArgumentType.getDouble(context, "end"),
+                                                                        StringArgumentType.getString(context, "kind"), 0.0F, 0.0)))
+                                                        .then(source.argument("strength", FloatArgumentType.floatArg(0.01F, 4.0F))
+                                                                .then(source.argument("decay", DoubleArgumentType.doubleArg(0.01, 10.0))
+                                                                        .executes(context -> run(source, context,
+                                                                                () -> controller().addHitsOnBeat(
+                                                                                        DoubleArgumentType.getDouble(context, "bpm"),
+                                                                                        DoubleArgumentType.getDouble(context, "start"),
+                                                                                        DoubleArgumentType.getDouble(context, "end"),
+                                                                                        StringArgumentType.getString(context, "kind"),
+                                                                                        FloatArgumentType.getFloat(context, "strength"),
+                                                                                        DoubleArgumentType.getDouble(context, "decay")))))))))))
+                .then(source.literal("list")
+                        .executes(context -> run(source, context, () -> controller().listHits())))
+                .then(source.literal("clear")
+                        .executes(context -> run(source, context, () -> controller().clearHits())))
+                .then(source.literal("remove")
+                        .then(source.argument("index", IntegerArgumentType.integer(1, CinematicProject.MAX_KEYS))
+                                .suggests(hitIndices)
+                                .executes(context -> run(source, context,
+                                        () -> controller().removeHit(IntegerArgumentType.getInteger(context, "index") - 1)))));
 
         var world = source.literal("world")
                 .then(source.literal("record")
@@ -736,6 +803,7 @@ public final class BoomboxCommands {
                 .then(sequence)
                 .then(world)
                 .then(focus)
+                .then(hit)
                 .then(camera)
                 .then(shot)
                 .then(subtitle)

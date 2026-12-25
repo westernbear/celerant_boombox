@@ -46,6 +46,17 @@ class CinematicProjectTest {
     }
 
     @Test
+    void aCutDoesNotBendThePathOfTheShotBeforeOrAfterIt() {
+        CinematicProject project = new CinematicProject("cut");
+        project.addCameraKey(key(0, 0, 0, 0, 0, 0, 0, 70, Easing.LINEAR));
+        project.addCameraKey(key(1 - 1e-5, 0, 0, 0, 0, 0, 0, 70, Easing.LINEAR));
+        project.addCameraKey(key(1, 100, 0, 0, 0, 0, 0, 70, Easing.LINEAR));
+        project.addCameraKey(key(2, 102, 0, 0, 0, 0, 0, 70, Easing.LINEAR));
+        assertEquals(0.0, project.sampleCamera(0.9).orElseThrow().x(), 1e-6);
+        assertEquals(101.0, project.sampleCamera(1.5).orElseThrow().x(), 1e-6);
+    }
+
+    @Test
     void outsideKeysClampToEndpoints() {
         CinematicProject project = new CinematicProject("shot");
         project.addCameraKey(key(2, 2, 0, 0, 0, 0, 0, 70, Easing.LINEAR));

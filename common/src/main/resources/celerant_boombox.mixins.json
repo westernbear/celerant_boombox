@@ -6,8 +6,10 @@
   "client": [
     "CameraMixin",
     "ClientLevelMixin",
+    "DeltaTrackerTimerMixin",
     "GameRendererMixin",
     "HudMixin",
+    "IrisTimerMixin",
     "MinecraftMixin"
   ],
   "mixins": [

@@ -53,6 +53,8 @@ public final class CinematicProject {
     private final List<RagdollKeyframe> ragdollKeys = new ArrayList<>();
     private final Map<String, IkTarget> ikTargets = new LinkedHashMap<>();
     private final List<FocusKeyframe> focusKeys = new ArrayList<>();
+    private final List<HitKeyframe> hits = new ArrayList<>();
+    private final List<SpeedKeyframe> speedKeys = new ArrayList<>();
     private final List<Subsequence> subsequences = new ArrayList<>();
     private final List<SubtitleCue> subtitles = new ArrayList<>();
     private final List<Marker> markers = new ArrayList<>();
@@ -626,6 +628,75 @@ public final class CinematicProject {
         return false;
     }
 
+    // ---- impact hits / world speed ----
+
+    public List<HitKeyframe> hits() {
+        return Collections.unmodifiableList(hits);
+    }
+
+    public void addHit(HitKeyframe hit) {
+        if (hit == null) {
+            throw new IllegalArgumentException("Hit must not be null");
+        }
+        if (hits.size() >= MAX_KEYS) {
+            throw new IllegalStateException("Too many hits");
+        }
+        hits.add(hit);
+        hits.sort(Comparator.comparingDouble(HitKeyframe::time));
+    }
+
+    public HitKeyframe removeHit(int index) {
+        return hits.remove(index);
+    }
+
+    public void clearHits() {
+        hits.clear();
+    }
+
+    /** What is left of the strongest hit of a kind. */
+    public float hitAt(HitKeyframe.Kind kind, double time) {
+        float strongest = 0.0F;
+        for (HitKeyframe hit : hits) {
+            if (hit.kind() == kind) {
+                strongest = Math.max(strongest, hit.at(time));
+            }
+        }
+        return strongest;
+    }
+
+    public List<SpeedKeyframe> speedKeys() {
+        return Collections.unmodifiableList(speedKeys);
+    }
+
+    public void addSpeedKey(SpeedKeyframe key) {
+        if (key == null) {
+            throw new IllegalArgumentException("Speed key must not be null");
+        }
+        if (speedKeys.size() >= MAX_KEYS) {
+            throw new IllegalStateException("Too many speed keys");
+        }
+        speedKeys.add(key);
+        speedKeys.sort(Comparator.comparingDouble(SpeedKeyframe::time));
+    }
+
+    public void clearSpeedKeys() {
+        speedKeys.clear();
+    }
+
+    /** How fast the world runs. It starts at 1 unless the first key sits at zero. */
+    public double worldSpeedAt(double time) {
+        double speed = 1.0;
+        double from = 0.0;
+        for (SpeedKeyframe key : speedKeys) {
+            if (key.time() > time) {
+                return speed + (key.speed() - speed) * (time - from) / (key.time() - from);
+            }
+            speed = key.speed();
+            from = key.time();
+        }
+        return speed;
+    }
+
     // ---- subtitles / markers / audio / render settings ----
 
     public List<SubtitleCue> subtitles() {
@@ -712,6 +783,12 @@ public final class CinematicProject {
             duration = Math.max(duration, key.endTime());
         }
         for (FocusKeyframe key : focusKeys) {
+            duration = Math.max(duration, key.time());
+        }
+        for (HitKeyframe hit : hits) {
+            duration = Math.max(duration, hit.time());
+        }
+        for (SpeedKeyframe key : speedKeys) {
             duration = Math.max(duration, key.time());
         }
         for (Subsequence sequence : subsequences) {
@@ -1002,6 +1079,20 @@ public final class CinematicProject {
             }
             root.add("focusKeys", focus);
         }
+        if (!hits.isEmpty()) {
+            JsonArray hitArray = new JsonArray();
+            for (HitKeyframe hit : hits) {
+                hitArray.add(hit.toJson());
+            }
+            root.add("hits", hitArray);
+        }
+        if (!speedKeys.isEmpty()) {
+            JsonArray speeds = new JsonArray();
+            for (SpeedKeyframe key : speedKeys) {
+                speeds.add(key.toJson());
+            }
+            root.add("speedKeys", speeds);
+        }
 
         if (!shots.isEmpty()) {
             JsonArray shotArray = new JsonArray();
@@ -1110,6 +1201,12 @@ public final class CinematicProject {
         }
         for (JsonElement element : optionalArray(root, "focusKeys")) {
             project.addFocusKey(FocusKeyframe.fromJson(asObject(element, "focusKeys")));
+        }
+        for (JsonElement element : optionalArray(root, "hits")) {
+            project.addHit(HitKeyframe.fromJson(asObject(element, "hits")));
+        }
+        for (JsonElement element : optionalArray(root, "speedKeys")) {
+            project.addSpeedKey(SpeedKeyframe.fromJson(asObject(element, "speedKeys")));
         }
         for (JsonElement element : optionalArray(root, "subtitles")) {
             project.addSubtitle(SubtitleCue.fromJson(asObject(element, "subtitles")));

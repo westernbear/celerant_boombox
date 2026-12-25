@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Resolves camera modifier targets in the live client world:
@@ -48,7 +49,7 @@ public final class EntityTargetResolver {
                 return null;
             }
             Entity found = findEntity(level, player, entity -> uuid.equals(entity.getUUID()));
-            return found == null ? null : new PlayerAnchor(found.getX(), found.getY(), found.getZ());
+            return found == null ? null : anchor(client, found);
         }
         if (lower.equals("nearest") || lower.startsWith("nearest:")) {
             double radius = lower.equals("nearest") ? DEFAULT_RADIUS : parseRadius(normalized.substring(8));
@@ -57,7 +58,7 @@ public final class EntityTargetResolver {
             }
             Entity found = findEntity(level, player, entity -> entity != player
                     && entity.distanceToSqr(player) <= radius * radius);
-            return found == null ? null : new PlayerAnchor(found.getX(), found.getY(), found.getZ());
+            return found == null ? null : anchor(client, found);
         }
         if (lower.startsWith("type:")) {
             String rest = normalized.substring(5).trim();
@@ -84,9 +85,15 @@ public final class EntityTargetResolver {
             double maxDistanceSqr = radius * radius;
             Entity found = findEntity(level, player, entity -> entity != player
                     && entity.getType() == type && entity.distanceToSqr(player) <= maxDistanceSqr);
-            return found == null ? null : new PlayerAnchor(found.getX(), found.getY(), found.getZ());
+            return found == null ? null : anchor(client, found);
         }
         return null;
+    }
+
+    /** Where the picture shows the entity, not where its last tick left it: a camera on the tick position stutters. */
+    static PlayerAnchor anchor(Minecraft client, Entity entity) {
+        Vec3 position = entity.getPosition(client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return new PlayerAnchor(position.x, position.y, position.z);
     }
 
     private static double parseRadius(String value) {

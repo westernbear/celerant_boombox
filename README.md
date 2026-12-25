@@ -1,13 +1,11 @@
-## Featured film: Wayfarer — The Last Margin
-
-[![Wayfarer: The Last Margin. A traveler at sunset beneath the Wayfarer title. Click to open the full film.](https://github.com/westernbear/celerant_boombox/releases/download/showcase-wayfarer/Wayfarer-poster.png)](https://github.com/westernbear/celerant_boombox/releases/download/showcase-wayfarer/Wayfarer-The-Last-Margin.mp4)
-
-[Watch the full film (3:22, MP4)](https://github.com/westernbear/celerant_boombox/releases/download/showcase-wayfarer/Wayfarer-The-Last-Margin.mp4) · [Download the editable world and timeline](https://github.com/westernbear/celerant_boombox/releases/download/showcase-wayfarer/Wayfarer-native-project.zip) · [Credits and assets](https://github.com/westernbear/celerant_boombox/releases/tag/showcase-wayfarer)
-
-A 32-shot Minecraft interpretation inspired by [Magic by Kahze & Red Rob](https://www.youtube.com/watch?v=_Lb2EQbMxhA). Recorded, edited and exported inside Minecraft using Boombox 1.1.2 (960×540, 24 fps), with no external editing or shader pack. Music: [Ascension](https://www.scottbuckley.com.au/library/ascension/) by Scott Buckley, CC BY 4.0 (excerpt); VRoid Project / pixiv avatar, CC0.
+<p align="center">
+  <a href="https://github.com/westernbear/celerant_boombox/releases/download/v1.2.0/night-shift.mp4"><img src="docs/media/night-shift.webp" alt="Night Shift: a VRM avatar drifts a white car through a neon city in the rain, cut to the beat. Click to watch the film with sound." width="100%"></a>
+</p>
 
 <p align="center">
-  <img src="docs/social-preview.png" alt="Celerant Boombox — cinematic camera paths, VRM expression tracks and an in-game timeline editor for Minecraft 26.3" width="100%">
+  <b><a href="https://github.com/westernbear/celerant_boombox/releases/download/v1.2.0/night-shift.mp4">▶ Watch the film with sound (0:55, 1080p60)</a></b> ·
+  <a href="https://github.com/westernbear/celerant_boombox/releases/download/v1.2.0/night-shift-upright.mp4">Upright version</a> ·
+  <a href="docs/mv/night-shift.md">How it was made</a>
 </p>
 
 <p align="center">
@@ -24,9 +22,33 @@ A 32-shot Minecraft interpretation inspired by [Magic by Kahze & Red Rob](https:
 
 # Celerant Boombox
 
-**Record multi-camera cinematic shots and layered VRM expression/pose/motion tracks for [Celerant](https://modrinth.com/mod/celerant)
-avatars, edit them in a Flashback-style in-game timeline editor, preview them live, and export framed, graded,
-subtitled PNG sequences or MP4s with `ffmpeg`.**
+**Direct a music video inside Minecraft.** Put cameras, your VRM avatar, beat hits, and slow motion on one timeline.
+Press export and get an MP4.
+
+The 62 shots, the dance, the zoom on every kick, and the moment when the world stops are keys on the Boombox timeline.
+The city and the car are vanilla blocks and block displays. This mod rendered it all in Minecraft 26.3, without a video
+editor.
+
+### Hit the beat
+
+One command puts a hit on every beat of a song: `/boombox hit beat 128.57 14.93 29.87 zoom`
+
+![The same shots twice. Left: only cuts. Right: with a zoom, colour split, shake, and flash on the beat](docs/media/hits.webp)
+
+*Left: only the cuts. Right: the same shots with hits.*
+
+### Stop the world, not the camera
+
+Two keys, `/boombox time speed 29.8 1` and `/boombox time speed 30.0 0.03`, slow the rain, the particles, and the
+ShaderPack to a crawl. The camera and the music keep their pace.
+
+![The rain hangs in the air while the camera flies around a dancer in the middle of a kick](docs/media/bullet-time.webp)
+
+### See all of it on a timeline
+
+Press `F6`. Scrub, drag keys, and watch the world behind the editor follow.
+
+![The playhead crosses the timeline of Night Shift while the scene behind the editor follows](docs/media/editor.webp)
 
 Celerant Boombox is a client-side addon for Celerant (VRM avatars in Minecraft) and a studio-style take on the
 camera-path + export workflow of [Flashback](https://modrinth.com/mod/flashback). It records client-observed world
@@ -37,8 +59,8 @@ anime tools such as VRoid/VRM and MMD — see
 [docs/research/tool-feature-research.md](docs/research/tool-feature-research.md) for the research and feature mapping.
 Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Architectury multiloader).
 
-> **New here?** Press `F6` in a world (or run `/boombox editor`) to open the timeline editor, and see the
-> [Gallery](#gallery) below. Start from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest)
+> **New here?** Press `F6` in a world (or run `/boombox editor`) to open the timeline editor. Start from
+> [Releases](https://github.com/westernbear/celerant_boombox/releases/latest)
 > for ready-to-drop mod jars.
 
 ## Why Celerant Boombox?
@@ -64,7 +86,6 @@ Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Architect
 ## Contents
 
 - [Gallery](#gallery)
-- [Example productions](#example-productions)
 - [Features](#features)
 - [Compatibility](#compatibility)
 - [Installation](#installation)
@@ -80,95 +101,22 @@ Built for **Minecraft 26.3 / Java 25** on **Fabric** and **NeoForge** (Architect
 
 ## Gallery
 
-In-game screenshots captured at 1280×720 with the CC0 Sendagaya Shino VRM loaded through Celerant 1.3.3 +
-MCglTF 26.3-2.5.4 (editor screenshots use GUI scale 2 while scrubbing the `gallery_demo` project):
+| | |
+|---|---|
+| ![Close-up of the avatar in front of blurred neon signs](docs/media/close-up.jpg) | ![The car slides past the camera under a neon sign](docs/media/drift.jpg) |
+| **Focus pulls and expressions** | **Cameras that follow, wait, or ride along** |
+| ![The avatar dances while the car circles around her](docs/media/dance.jpg) | ![The car leaves a tunnel, seen from the front](docs/media/tunnel.jpg) |
+| **Dances as pose keys** | **Works with your ShaderPack** |
 
-| Timeline & camera inspector | Expression inspector |
+The editor, with the CC0 Sendagaya Shino avatar:
+
+| Timeline and camera inspector | Expression inspector |
 |---|---|
 | ![Timeline editor with a camera key selected](docs/gallery/01-timeline-camera.png) | ![Expression key inspector](docs/gallery/02-expression-inspector.png) |
 | **Project browser** | **Zoomed playback preview** |
 | ![Project browser overlay](docs/gallery/03-project-browser.png) | ![Zoomed timeline during preview playback](docs/gallery/04-playback-zoomed.png) |
-| **Wide end shot** | **Live avatar preview — wave** |
-| ![Wide camera view with the final key selected](docs/gallery/05-wide-end-key.png) | ![Live playback preview of the loaded Shino VRM avatar waving on the cherry plaza](docs/gallery/06-avatar-preview-wave.png) |
-| **Live avatar preview — finale** | **Neon Blossom dance MV** |
-| ![Live playback preview of the loaded Shino VRM avatar during the finale](docs/gallery/07-avatar-preview-wide.png) | ![Still frame from the Neon Blossom dance music video rendered with Boombox](docs/gallery/08-neon-blossom-mv.png) |
-| **Magic MV — 202s lyric music video** | **Magic MV — sunset climax** |
-| ![Still frame from the Magic MV recreation rendered in-game with Boombox](docs/gallery/09-magic-mv.png) | ![Still frame from the Magic MV final chorus](docs/gallery/10-magic-mv-climax.png) |
-
-## Example productions
-
-### Magic MV — 202s lyric music video
-
-A full-length **3:22 (202 s), 16:9, 30 fps lyric music video** rendered in-game with Boombox, following the shot
-timing, palette script, section structure and kinetic typography of the *"Magic" (Kahze x Red Rob) Official Anime
-Music Video* — analysed shot-by-shot in [`docs/mv/magic-amv-analysis.md`](docs/mv/magic-amv-analysis.md).
-
-[![Magic MV still](docs/gallery/09-magic-mv.png)](docs/mv/magic_mv.mp4)
-
-**[▶ Watch the Magic MV MP4](docs/mv/magic_mv.mp4)** · [Production notes & reproduction](docs/mv/magic-mv.md) ·
-[Reference shot-by-shot analysis](docs/mv/magic-amv-analysis.md)
-
-- 202 s at 126 BPM, **118 hard cuts on the reference's cut timestamps**, fade in/out, 30 fps, 1920×1080.
-- Eight themed block alcoves (blossom meadow, sunset ruin, waterfall canyon, autumn forest, night starfield, hero
-  statue, cream gallery, sunset cliff) with clean floor wedges and matching curved backdrops.
-- 29 camera tracks with per-shot moves (push-in, pull-out, orbits, pans, cranes, scenery/sky/wall shots, top-down)
-  and handheld shake; per-shot DOF focus pulls.
-- 13-act custom pose track sampled every 16th note, layered expressions with blinks, closed-eye holds and vowel
-  lip-sync, plus kinetic script typography via styled subtitle cues (`Lobster Two` + small-caps tags), title card
-  and end card.
-- Original CC0 soundtrack synthesised by `scripts/generate_magic_mv_audio.py` to the reference's section energy map
-  (`assets/mv/magic_dawn.wav`) and the Genshin Impact **Furina V1** VRM by Madoka-Senpai (VRoid Hub, credited in
-  `assets/mv/CREDITS.md`). The reference's copyrighted music, lyrics and anime footage are not bundled — the
-  recreation follows structure, colour script and typography with original captions and a Minecraft/VRM stage.
-
-### Neon Blossom — 22.5s dance music video
-
-A complete 22.5s dance music video produced purely with Celerant Boombox's in-game timeline, VRM acting, caption
-and `ffmpeg` export pipeline — no external video editor or custom post-production pipeline. It follows the
-[render-cinematic-music-video](https://ai-powered.com/skills/render-cinematic-music-video) format (vertical 9:16
-1080×1920 master, three-act beat-locked choreography with hard cuts, captions with the hook on the chorus drop, and a
-brand end card) using the CC0 Sendagaya Shino avatar and CC0 music bundled under [`assets/mv/`](assets/mv/CREDITS.md).
-
-[![Neon Blossom dance MV](docs/gallery/08-neon-blossom-mv.png)](docs/mv/neon_blossom_mv.mp4)
-
-**[▶ Watch the Neon Blossom MP4](docs/mv/neon_blossom_mv.mp4)** · [Production notes & reproduction](docs/mv/neon-blossom.md)
-
-- 22.5s at 128 BPM (12 bars): intro → verse → chorus → finale pose track, timed expressions + WAV lip-sync, layered
-  VRM expressions, multiple cameras with handheld shake, DOF focus pulls, subtitles and a brand end card.
-- Rendered and encoded by Boombox: fixed-rate PNG capture, `captions.ass` burn-in, `libx264` + AAC via `ffmpeg`.
-- Assets: **Sendagaya Shino** by the VRoid Project (CC0 1.0) and **"Bouncy Hamster Dancing"** by cynicmusic
-  (CC0 1.0), trimmed to 22.5s. See [`assets/mv/CREDITS.md`](assets/mv/CREDITS.md).
-
-## Example production: Last Light
-
-Three in-game views of the VRoid avatar used in *Last Light*: a sunset close-up, a wide shot of the dance, and a
-facial expression in the Boombox timeline. Celerant loads the avatar; Boombox's camera, pose and expression tracks
-frame and animate it.
-
-[![VRoid avatar in a Boombox camera close-up on a Minecraft stage at sunset](docs/gallery/last-light-sunset.png)](https://github.com/westernbear/celerant_boombox/releases/download/showcase-last-light/last-light.mp4)
-
-**[Download the Last Light MP4](https://github.com/westernbear/celerant_boombox/releases/download/showcase-last-light/last-light.mp4)** · [Showcase release and checksum](https://github.com/westernbear/celerant_boombox/releases/tag/showcase-last-light)
-
-| Dance wide shot | Expression key in the editor |
-|---|---|
-| ![The loaded VRoid avatar mid-dance on the Minecraft stage](docs/gallery/last-light-dance.png) | ![Boombox timeline and expression inspector over a close-up of the loaded VRoid avatar](docs/gallery/last-light-expression.png) |
-
-Captured on Minecraft 26.3 (Fabric) with Boombox 1.1.1, Celerant 1.3.4 and MCglTF 26.3-2.5.4. The stage lighting uses
-Iris 1.12.3 and [MakeUp - Ultra Fast 9.6b](https://modrinth.com/shader/makeup-ultra-fast-shaders/version/9.6b)
-(Medium), with Boombox's built-in post effects.
-
-**Make a similar sequence in-game:** Load the model with `/celerant vrm load <filename.vrm>` and turn on the avatar
-with `/celerant vrm avatar true`. Put `melodicedmpackpreview.mp3` in `boombox/audio/` and set it as the audio bed with
-`/boombox audio set melodicedmpackpreview.mp3`. Press `F6` to preview camera cuts and facial expressions, and use
-Boombox's `dance` pose preset for the choreography. At 140 BPM and 28 fps, each beat lasts 12 frames.
-
-For the vertical export, set `/boombox render aspect 9:16`, `/boombox render size 1080 1920` and
-`/boombox render fit crop`. Use `/boombox render range 20.596 54.882` to export the same section of the timeline.
-Run `/boombox export 28` with `ffmpeg` on `PATH` to export the MP4 from Minecraft.
-
-- **Avatar:** VRoid Project's [AvatarSample_D_Darkness](https://hub.vroid.com/characters/675572020956181239/models/6535695942068248968)
-  ([CC0 1.0](https://vroid.pixiv.help/hc/en-us/articles/360012381793)).
-- **Music for the production:** [Melodic EDM Loops](https://opengameart.org/content/melodic-edm-loops) by Fupi (CC0 1.0).
+| **Wide end shot** | **Live preview: wave** |
+| ![Wide camera view with the final key selected](docs/gallery/05-wide-end-key.png) | ![Live playback preview of the avatar waving on the cherry plaza](docs/gallery/06-avatar-preview-wave.png) |
 
 ## Features
 
@@ -181,6 +129,13 @@ Run `/boombox export 28` with `ffmpeg` on `PATH` to export the MP4 from Minecraf
   `type:<id>[:radius]` and absolute world waypoints (`lookatworld`), with optional stateful exponential damping
   (`camera damping follow|lookat|both <seconds>`); damping state resets on seeks/playback start so exports stay
   deterministic. Rigs also work in the editor and export.
+- **Beat hits**: `/boombox hit beat <bpm> <start> <end> <kind>` puts an impact on every beat, `/boombox hit add` a
+  single one. `zoom` punches in and snaps back, `split` pulls red and blue apart, `shake` rattles the picture, `flash`
+  whitens it, and `invert` turns it into a negative. Hits show in the live preview, on the ruler of the editor, and in
+  the export.
+- **World speed**: `/boombox time speed <time> <speed>` slows, stops, or speeds up the world, its particles, the avatar's
+  spring bones, and the animation of ShaderPacks. Camera, poses, and music keep the time of the film. Speeds blend
+  from key to key; two keys at one time make a jump.
 - **Easing curves**: `linear`, `ease_in`, `ease_out`, `ease_in_out`, `step`, `sine_in_out`, `expo_in_out`,
   `back_out`, `bounce_out`, `elastic_out`.
 - **VRM specialization**: uses the Celerant API/runtime hooks (through reflection, so Celerant stays optional) to
@@ -252,9 +207,12 @@ Run `/boombox export 28` with `ffmpeg` on `PATH` to export the MP4 from Minecraf
   (`/boombox time scale <0.1..4.0>`, applied to preview and export, including audio tempo).
 - **Batch render queue**: `/boombox queue add <project>` queues saved projects; `/boombox queue start [fps]` renders
   them one after another, restores the pre-queue live project when finished, and `/boombox stop` cancels the queue.
-- **Export**: renders the project at a fixed frame rate, captures one PNG per captured frame (`supersample` frames
+- **Export**: renders the project at a fixed frame rate. The world moves on by exactly one picture per picture, however
+  long it takes to render, so slow ShaderPacks still give smooth films. After a cut the new place is drawn a few times
+  before it is recorded, which keeps the last shot out of reflections and temporal effects. Boombox captures one PNG per captured frame (`supersample` frames
   per output frame), then runs `ffmpeg` to produce `cinematic.mp4` with the configured filters and audio. Without
-  `ffmpeg` the PNG frames and `captions.ass` are still kept.
+  `ffmpeg` the PNG frames and `captions.ass` are still kept. `/boombox render frames delete` removes the PNG frames once
+  the MP4 is complete.
 - **Projects**: saved as JSON under `<gameDir>/boombox/projects/<name>.json`. Project names are restricted to
   `[A-Za-z0-9_-]{1,64}`; camera names to `[A-Za-z0-9_-]{1,32}`. 1.0 single-camera projects load unchanged.
 
@@ -267,12 +225,12 @@ Run `/boombox export 28` with `ffmpeg` on `PATH` to export the MP4 from Minecraf
 | Fabric | Fabric Loader `0.20.1+`, Fabric API `0.169.4+26.3` |
 | NeoForge | NeoForge `26.3.0.119+` |
 | Side | **Client-side** only (safe to use on singleplayer or any server) |
-| Celerant | **1.3.4+** for expression mixes, pose override, aim-IK, skeleton profile and spring-bone control (optional for camera/editor/export) |
-| MCglTF | **26.3-2.5.4+** (Celerant dependency) for anti-aliased toon outlines and rim lighting |
+| Celerant | **1.3.4+**, **1.7.0** recommended, for expression mixes, pose override, aim-IK, skeleton profile and spring-bone control (optional for camera/editor/export) |
+| MCglTF | **26.3-2.5.4+** (Celerant dependency), **26.3-2.6.1** recommended: depth of field and ambient occlusion see toon-shaded avatars only from this version on |
 | `ffmpeg` | Optional, on `PATH` for automatic `cinematic.mp4` encoding |
 
 Supported mods: [Celerant](https://modrinth.com/mod/celerant) (VRM avatars) **1.3.4+** with
-[MCglTF](https://github.com/westernbear/MCglTF/releases/tag/v26.3-2.5.4) **26.3-2.5.4+**. Celerant's own dependencies (MCglTF plus Fabric API / Iris /
+[MCglTF](https://modrinth.com/mod/mcgltf-with-vrm) **26.3-2.5.4+**. Tested with Celerant 1.7.0 and MCglTF 26.3-2.6.1. Celerant's own dependencies (MCglTF plus Fabric API / Iris /
 Sodium / OneConfig on Fabric) are required as described on its mod page.
 Use the matching loader jars from westernbear's MCglTF release. No separate API or common jars are needed.
 On NeoForge, update both optional mods together if installed.
@@ -280,12 +238,12 @@ On NeoForge, update both optional mods together if installed.
 ## Installation
 
 1. Install **Minecraft 26.3**, **Java 25** and either **Fabric Loader 0.20.1+** or **NeoForge 26.3**.
-2. Install [Celerant](https://modrinth.com/mod/celerant) 1.3.4+ with MCglTF 26.3-2.5.4+ and Celerant's other dependencies if you want VRM acting.
+2. Install [Celerant](https://modrinth.com/mod/celerant) 1.7.0 with MCglTF 26.3-2.6.1 and Celerant's other dependencies if you want VRM acting.
 3. Download the jar for your loader from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest),
    [Modrinth](https://modrinth.com/mod/celerant-boombox) or
    [CurseForge](https://www.curseforge.com/minecraft/mc-mods/celerant-boombox) and drop it into your `mods/` folder:
-   - Fabric: `celerant_boombox-fabric-1.1.2.jar` (requires Fabric API)
-   - NeoForge: `celerant_boombox-neoforge-1.1.2.jar`
+   - Fabric: `celerant_boombox-fabric-1.2.0.jar` (requires Fabric API)
+   - NeoForge: `celerant_boombox-neoforge-1.2.0.jar`
 4. Optional: install `ffmpeg` and make sure `ffmpeg` is on `PATH` for automatic MP4 encoding.
 5. Launch the game, join a world and press `F6` (or run `/boombox editor` / `/boombox status`).
 
@@ -411,6 +369,11 @@ All commands are client-side (`/boombox ...`):
 | `/boombox world list\|status` | List saved world clips or show recording/replay state. |
 | `/boombox focus add <time> <distance> <range> <blur> [easing]` | Add a depth-of-field focus key (blocks, in-focus half-width, blur px at 1080p). |
 | `/boombox focus list\|clear` / `focus remove <index>` | Inspect or edit focus keys. |
+| `/boombox hit add <time> <zoom\|split\|flash\|invert\|shake> [strength decay]` | Add one hit. |
+| `/boombox hit beat <bpm> <start> <end> <kind> [strength decay]` | Add the same hit on every beat between two times. |
+| `/boombox hit list\|clear` / `hit remove <index>` | Inspect or edit hits. |
+| `/boombox time speed <time> <0..4.0>` / `time speed clear` | World speed key: the world slows or stops, the film does not. |
+| `/boombox render frames <keep\|delete>` | Keep or delete the PNG frames after a complete MP4. |
 | `/boombox time scale <0.1..4.0>` / `time show` | Project time dilation for preview and export (audio tempo follows). |
 | `/boombox queue add <project>` / `queue list\|clear` | Manage the batch render queue of saved projects. |
 | `/boombox queue start [fps]` | Render queued projects sequentially, restoring the pre-queue project afterwards. |
@@ -539,13 +502,20 @@ Projects are stored under `<gameDir>/boombox/projects/<name>.json`:
   "markers": [
     {"time": 3.0, "label": "cut", "message": "Close-up shot"}
   ],
+  "hits": [
+    {"time": 3.0, "kind": "zoom", "strength": 0.06, "decay": 0.22}
+  ],
+  "speedKeys": [
+    {"time": 3.0, "speed": 1.0},
+    {"time": 3.5, "speed": 0.05}
+  ],
   "audio": {"file": "theme.wav", "startOffset": 0.0, "volume": 0.8, "duration": 6.0},
   "render": {
     "aspect": "16:9", "fit": "crop", "width": 1920, "height": 1080, "supersample": 2,
     "crf": 18, "preset": "medium", "rangeStart": 0.0, "rangeEnd": 0.0,
     "brightness": 0.0, "contrast": 1.0, "saturation": 1.0, "gamma": 1.0,
     "vignette": 0.25, "grain": 3.0, "fadeIn": 0.4, "fadeOut": 0.6, "burnSubtitles": true,
-    "antiAliasing": true, "ambientOcclusion": 0.3, "rayTracing": 0.2, "freezeWorld": false
+    "antiAliasing": true, "ambientOcclusion": 0.3, "rayTracing": 0.2, "freezeWorld": false, "keepFrames": true
   }
 }
 ```
@@ -577,7 +547,9 @@ add timed procedural ragdoll impulses (`impulseX/Y/Z`, `seed`). `ikTargets` hold
 targets (`rightHand`, `leftHand`, `rightFoot`, `leftFoot`) with a blend weight. `subsequences` embed nested projects
 with `start`, `speed` (0.1..4.0) and a `camera` override flag; nesting is capped at four levels.
 `antiAliasing`, `ambientOcclusion`, `rayTracing` and `freezeWorld` control the post effect and export freeze;
-`timeScale` (0.1..4.0) dilates preview/export time and audio tempo.
+`timeScale` (0.1..4.0) dilates preview/export time and audio tempo. `hits` start at full `strength` and fade within
+`decay` seconds; at one moment the strongest hit of a kind wins. `speedKeys` set how fast the world runs, blended
+linearly from key to key.
 
 Subtitles are written as `captions.ass` beside the exported frames and burned in by ffmpeg unless `burnSubtitles` is
 false. Audio paths are resolved relative to `<gameDir>/boombox/audio`; absolute paths and `..` traversal are rejected.
@@ -602,8 +574,8 @@ On Windows use `gradlew.bat` instead of `sh gradlew`.
 
 Outputs:
 
-- `fabric/build/libs/celerant_boombox-fabric-1.1.2.jar`
-- `neoforge/build/libs/celerant_boombox-neoforge-1.1.2.jar`
+- `fabric/build/libs/celerant_boombox-fabric-1.2.0.jar`
+- `neoforge/build/libs/celerant_boombox-neoforge-1.2.0.jar`
 
 The client GameTests cover:
 
@@ -626,13 +598,13 @@ The client GameTests cover:
 - `FrameExporter` frame-count/path planning, direct PNG capture and the full `/boombox export` frame-capture
   lifecycle; ffmpeg encoding runs when `ffmpeg` is on `PATH`.
 - `CelerantBridge` graceful behavior without Celerant, plus a live Celerant runtime integration test when Celerant
-  1.3.4 and a fixture are supplied (`-PboomboxCelerantJar=... -PboomboxMcgltf*=...
+  1.7.0 and a fixture are supplied (`-PboomboxCelerantJar=... -PboomboxMcgltf*=...
   -PboomboxCelerantFixture=...`): loads a real VRM, verifies expression mixing, manual pose override with translation
   deltas, actual avatar `skeletonProfile()` joints, spring-bone physics enable/restore and playback cleanup. This
   combined run is exercised on **both Fabric and NeoForge** (NeoForge `26.3.0.119` + Architectury `22.1.7`) with
-  Celerant 1.3.4 + MCglTF 26.3-2.5.4.
+  Celerant 1.7.0 + MCglTF 26.3-2.6.1.
 
-Unit tests (48) cover timeline sampling, extended easings, multi-camera shot cuts/blends, follow/look-at/shake
+Unit tests (62) cover timeline sampling, extended easings, multi-camera shot cuts/blends, follow/look-at/shake
 modifiers with entity targets and stateful damping, layered/faded expressions, pose blending + procedural gesture
 motion, procedural ragdoll settling/serialization, analytic two-bone IK reach + blending + avatar-specific skeleton
 profiles, VMD binary parsing (Bezier curves, bone translations, camera/morph/bone import), nested subsequence time
@@ -659,23 +631,10 @@ The gallery screenshots and social preview are reproducible:
 # Rebuild the README gallery from a real Fabric client GameTest run (normal tests do not write files)
 ./gradlew :fabric:runClientGameTest -PboomboxGalleryDir="$PWD/docs/gallery" \
   -PboomboxGalleryAvatar="$PWD/assets/mv/shino.vrm" \
-  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.4.jar \
-  -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar
+  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.7.0.jar \
+  -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.6.1.jar
 
-# Render the Neon Blossom dance MV (header/full props in docs/mv/neon-blossom.md)
-./gradlew :fabric:runClientGameTest -PboomboxMvDir="$PWD/docs/mv" \
-  -PboomboxMvAssetDir="$PWD/assets/mv" \
-  -PboomboxCelerantFixture="$PWD/assets/mv/shino.vrm" \
-  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.4.jar \
-  -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar
-
-# Render the Magic MV recreation (202s, 16:9; project=magic)
-./gradlew :fabric:runClientGameTest -PboomboxMvProject=magic -PboomboxMvDir="$PWD/docs/mv" \
-  -PboomboxMvAssetDir="$PWD/assets/mv" -PboomboxMvWidth=1280 -PboomboxMvHeight=720 \
-  -PboomboxMvOutWidth=1920 -PboomboxMvOutHeight=1080 \
-  -PboomboxCelerantFixture="$PWD/assets/mv/furina.vrm" \
-  -PboomboxCelerantJar=/path/to/Celerant-Fabric-1.3.4.jar \
-  -PboomboxMcgltfFabric=/path/to/MCglTF-Fabric-26.3-2.5.4.jar
+# The film at the top of this page: see docs/mv/night-shift.md
 
 # Rebuild icon.png (Fabric + NeoForge resources) and docs/social-preview.png (requires Pillow)
 python scripts/generate_brand_assets.py
@@ -734,6 +693,8 @@ waveform analysis.
 
 **Known limits**
 
+- **World speed**: your client slows down, but the server does not. In single player, falling blocks and mobs that the
+  server moves keep their own pace. Use `render freeze on` or a scene without them.
 - **Hardware ray tracing**: Minecraft's Java OpenGL raster renderer does not expose hardware RT/DXR/Vulkan RT,
   path-traced global illumination or DLSS-style ray reconstruction. Boombox provides software screen-space
   ray-marched effects instead: ray-marched ambient occlusion, ray-marched reflections from the depth buffer, depth
@@ -752,7 +713,7 @@ waveform analysis.
 - Follow/look-at resolve `player`, `entity:<uuid>`, `nearest[:radius]` and `type:<id>[:radius]` on the live client
   world. Damping is exponential stateful smoothing reset on seek/playback start/export boundary; pure project sampling
   stays stateless and deterministic.
-- Automated coverage includes 48 unit tests, Fabric + NeoForge client GameTests (including world clip block-change
+- Automated coverage includes 62 unit tests, Fabric + NeoForge client GameTests (including world clip block-change
   capture, replay apply and restore), the post-effect shader/chain runtime on both loaders, gallery screenshot
   capture, and live Celerant runtime integration on Fabric and NeoForge with the generated minimal VRM fixture
   (including pose translations and actual skeleton profile). Visual tuning with a specific third-party VRM model and
@@ -781,6 +742,6 @@ If Boombox helps your VRM shots, starring the repository and sharing your clips 
   Blender and Cascadeur (see [docs/research/tool-feature-research.md](docs/research/tool-feature-research.md)); built
   for [Celerant](https://modrinth.com/mod/celerant) VRM avatars. Not affiliated with or endorsed by any of these
   projects.
-- **MV assets:** Sendagaya Shino by the VRoid Project (CC0 1.0) and "Bouncy Hamster Dancing" by cynicmusic
-  (CC0 1.0), trimmed for the 128 BPM edit — see [assets/mv/CREDITS.md](assets/mv/CREDITS.md).
+- **Film assets:** AvatarSample_D_Darkness and Sendagaya Shino by the VRoid Project (CC0 1.0), motions generated with
+  NVIDIA Kimodo, and original music (CC0 1.0). See [assets/mv/CREDITS.md](assets/mv/CREDITS.md).
 - **Not an official Minecraft product.** Not approved by or associated with Mojang or Microsoft.

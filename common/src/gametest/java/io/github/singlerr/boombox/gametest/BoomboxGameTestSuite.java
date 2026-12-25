@@ -67,6 +67,9 @@ public final class BoomboxGameTestSuite {
     }
 
     public static void runAll(GameTestDriver driver) throws Exception {
+        if (NightShiftCapture.captureIfRequested(driver)) {
+            return;
+        }
         long startNanos = System.nanoTime();
         System.out.println("[Boombox GameTest] starting suite (celerantInstalled=" + driver.isCelerantInstalled() + ")");
         testCelerantBridge(driver);
@@ -439,6 +442,7 @@ public final class BoomboxGameTestSuite {
             project.addCameraKey(new CameraKeyframe(2.0, base.x + 2.0, base.y + 1.0, base.z,
                     90.0F, 0.0F, 0.0F, 70.0F, Easing.LINEAR));
             project.addExpressionKey(new ExpressionKeyframe(0.0, "happy", 0.5F));
+            client.options.setCameraType(CameraType.FIRST_PERSON);
             String message = BoomboxClient.openEditor();
             require(message.contains("Opened editor"), "unexpected openEditor message: " + message);
             require(client.gui.screen() instanceof BoomboxEditorScreen,
@@ -450,6 +454,7 @@ public final class BoomboxGameTestSuite {
             require(client.gui.screen() instanceof BoomboxEditorScreen, "editor screen must stay open");
             BoomboxEditorScreen editor = (BoomboxEditorScreen) client.gui.screen();
             require(controller.isEditorPreviewActive(), "editor must activate controller preview");
+            require(!client.options.getCameraType().isFirstPerson(), "the preview must not draw the first-person body");
             require(!controller.isEditorPlaying(), "editor preview must start paused");
             require(near(editor.playheadTime(), 0.0), "editor playhead must start at 0");
 
@@ -519,6 +524,7 @@ public final class BoomboxGameTestSuite {
             editor.onClose();
             require(client.gui.screen() == null, "closing editor must leave no screen open");
             require(!controller.isEditorPreviewActive(), "closing editor must end editor preview");
+            require(client.options.getCameraType() == CameraType.FIRST_PERSON, "closing editor must restore the perspective");
             require(controller.cameraSample() == null, "closed editor must not expose a camera sample");
             require(!controller.isEditorPlaying(), "closed editor must not keep playing");
         });

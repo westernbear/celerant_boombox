@@ -22,6 +22,12 @@ layout(std140) uniform CinematicConfig {
     float RayStrength;
     float Aspect;
     float TanHalfFov;
+    float HitZoom;
+    float HitSplit;
+    float HitFlash;
+    float HitInvert;
+    float HitShakeX;
+    float HitShakeY;
 };
 
 layout(location = 0) in vec2 texCoord;
@@ -222,17 +228,31 @@ vec3 rayTracedSpecular(vec2 uv, float centerDistance) {
 }
 
 void main() {
-    float centerDistance = linearDepthAt(texCoord);
+    // Zooming in a little more than the shake moves keeps the picture's edge out of sight.
+    vec2 shake = vec2(HitShakeX / max(Aspect, 0.1), HitShakeY);
+    float zoom = 1.0 + HitZoom + 2.0 * max(abs(shake.x), abs(shake.y));
+    vec2 uv = (texCoord - 0.5) / zoom + 0.5 + shake;
+    float centerDistance = linearDepthAt(uv);
     float coc = circleOfConfusion(centerDistance);
     vec3 color;
     if (coc > 0.15) {
-        color = depthOfField(texCoord, coc);
+        color = depthOfField(uv, coc);
     } else {
-        color = fxaa(texCoord);
+        color = fxaa(uv);
     }
-    float occlusion = ambientOcclusion(texCoord, centerDistance);
+    float occlusion = ambientOcclusion(uv, centerDistance);
     color *= occlusion;
-    vec3 reflection = rayTracedSpecular(texCoord, centerDistance);
+    vec3 reflection = rayTracedSpecular(uv, centerDistance);
     color += reflection * clamp(RayStrength, 0.0, 1.0) * occlusion * 0.65;
+    if (HitSplit > 0.0001) {
+        // Red and blue part along the line from the middle, a little even in the middle itself.
+        vec2 away = (uv - 0.5) * 2.0 + vec2(0.35, 0.0);
+        vec2 split = away * HitSplit / vec2(max(Aspect, 0.1), 1.0);
+        color.r = sampleColor(uv + split).r;
+        color.b = sampleColor(uv - split).b;
+    }
+    float negative = 1.0 - smoothstep(0.12, 0.45, dot(color, LUMA));
+    color = mix(color, vec3(negative), clamp(HitInvert, 0.0, 1.0));
+    color += (1.0 - color) * clamp(HitFlash, 0.0, 1.0);
     fragColor = vec4(clamp(color, vec3(0.0), vec3(1.0)), 1.0);
 }

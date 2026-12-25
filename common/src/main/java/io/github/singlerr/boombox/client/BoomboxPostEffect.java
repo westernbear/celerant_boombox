@@ -12,6 +12,7 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import io.github.singlerr.boombox.CelerantBoombox;
 import io.github.singlerr.boombox.cinematic.CinematicProject;
 import io.github.singlerr.boombox.cinematic.FocusState;
+import io.github.singlerr.boombox.cinematic.HitKeyframe;
 import io.github.singlerr.boombox.cinematic.RenderSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostChain;
@@ -45,10 +46,12 @@ public final class BoomboxPostEffect {
             return false;
         }
         CinematicProject project = controller.project();
-        return project.renderSettings().screenSpaceEffectsEnabled() || project.hasDepthOfField();
+        return project.renderSettings().screenSpaceEffectsEnabled() || project.hasDepthOfField()
+                || !project.hits().isEmpty();
     }
 
-    /** [focusDistance, focusRange, blur, fxaa, ao, near, far, reverseDepth, rayStrength, aspect, tanHalfFov]. */
+    /** [focusDistance, focusRange, blur, fxaa, ao, near, far, reverseDepth, rayStrength, aspect, tanHalfFov,
+     * hitZoom, hitSplit, hitFlash, hitInvert, hitShakeX, hitShakeY]. */
     public static float[] currentUniforms() {
         Minecraft client = Minecraft.getInstance();
         CinematicController controller = BoomboxClient.controller();
@@ -83,6 +86,8 @@ public final class BoomboxPostEffect {
         if (client != null && client.getWindow() != null && client.getWindow().getHeight() > 0) {
             aspect = (float) client.getWindow().getWidth() / (float) client.getWindow().getHeight();
         }
+        double now = time == null ? 0.0 : time;
+        float shake = time == null ? 0.0F : project.hitAt(HitKeyframe.Kind.SHAKE, now) * 0.01F;
         return new float[]{
                 (float) focus.distance(),
                 (float) focus.range(),
@@ -94,7 +99,14 @@ public final class BoomboxPostEffect {
                 1.0F,
                 render.rayTracing(),
                 aspect,
-                tanHalfFov
+                tanHalfFov,
+                time == null ? 0.0F : project.hitAt(HitKeyframe.Kind.ZOOM, now),
+                time == null ? 0.0F : project.hitAt(HitKeyframe.Kind.SPLIT, now) * 0.01F,
+                time == null ? 0.0F : project.hitAt(HitKeyframe.Kind.FLASH, now),
+                time == null ? 0.0F : project.hitAt(HitKeyframe.Kind.INVERT, now),
+                // Two frequencies without a common beat, so the picture rattles instead of swinging.
+                shake * (float) Math.sin(now * 83.0),
+                shake * (float) Math.cos(now * 109.0)
         };
     }
 
@@ -131,7 +143,8 @@ public final class BoomboxPostEffect {
             if (!(passesObject instanceof List<?> passes)) {
                 return;
             }
-            byte[] bytes = new byte[11 * Float.BYTES];
+            // A std140 block ends on a multiple of 16 bytes.
+            byte[] bytes = new byte[(values.length + 3) / 4 * 4 * Float.BYTES];
             ByteBuffer packed = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
             for (float value : values) {
                 packed.putFloat(value);

@@ -12,6 +12,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 
 import io.github.singlerr.boombox.CelerantBoombox;
 import net.minecraft.client.Minecraft;
@@ -27,6 +28,9 @@ public final class FrameExporter {
     public static final int MAX_FRAMES = 1_000_000;
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
+    private static final int WRITERS = Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 8);
+    private static final int MAX_WAITING = 4 * WRITERS;
+
     private final Path exportRoot;
     private final Path framesDir;
     private final double outputFps;
@@ -37,14 +41,17 @@ public final class FrameExporter {
     private final int outputFrames;
     private final int totalFrames;
     private final List<String> encodeCommand;
+    private final boolean keepFrames;
     private final AtomicInteger completed = new AtomicInteger();
+    private final AtomicInteger waiting = new AtomicInteger();
     private final AtomicBoolean encoded = new AtomicBoolean();
     private final ExecutorService writer;
     private volatile boolean finishRequested;
     private volatile boolean cancelled;
 
     private FrameExporter(Path exportRoot, Path framesDir, double outputFps, int supersample,
-            double rangeStart, double rangeEnd, int outputFrames, int totalFrames, List<String> encodeCommand) {
+            double rangeStart, double rangeEnd, int outputFrames, int totalFrames, List<String> encodeCommand,
+            boolean keepFrames) {
         this.exportRoot = exportRoot;
         this.framesDir = framesDir;
         this.outputFps = outputFps;
@@ -55,7 +62,8 @@ public final class FrameExporter {
         this.outputFrames = outputFrames;
         this.totalFrames = totalFrames;
         this.encodeCommand = encodeCommand;
-        this.writer = Executors.newSingleThreadExecutor(task -> {
+        this.keepFrames = keepFrames;
+        this.writer = Executors.newFixedThreadPool(WRITERS, task -> {
             Thread thread = new Thread(task, "Boombox frame writer");
             thread.setDaemon(true);
             return thread;
@@ -134,7 +142,7 @@ public final class FrameExporter {
         }
         List<String> command = FfmpegCommandBuilder.build(project, fps, framesDir, output, audioFile, hasSubtitles);
         return new FrameExporter(root, framesDir, fps, supersample, rangeStart, rangeEnd,
-                frames, capturedFrames, command);
+                frames, capturedFrames, command, render.keepFrames());
     }
 
     public static int frameCount(double duration, double fps) throws IOException {
@@ -227,6 +235,11 @@ public final class FrameExporter {
         }
         try {
             Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> {
+                // Pictures come faster than they compress; without a limit a long film fills the memory.
+                while (waiting.get() >= MAX_WAITING && !cancelled) {
+                    LockSupport.parkNanos(500_000L);
+                }
+                waiting.incrementAndGet();
                 try {
                     writer.execute(() -> {
                         try {
@@ -238,10 +251,12 @@ public final class FrameExporter {
                                     exception);
                         } finally {
                             image.close();
+                            waiting.decrementAndGet();
                             frameFinished(client);
                         }
                     });
                 } catch (RejectedExecutionException rejected) {
+                    waiting.decrementAndGet();
                     image.close();
                 }
             });
@@ -285,6 +300,13 @@ public final class FrameExporter {
         }
     }
 
+    /** Deletes the PNG files this export wrote, and nothing else. */
+    private void deleteFrames() throws IOException {
+        for (int index = 0; index < totalFrames; index++) {
+            Files.deleteIfExists(framesDir.resolve(frameFileName(index)));
+        }
+    }
+
     private void maybeEncode(Minecraft client) {
         if (cancelled || !encoded.compareAndSet(false, true)) {
             return;
@@ -301,6 +323,9 @@ public final class FrameExporter {
             int code = process.waitFor();
             if (code == 0 && Files.isRegularFile(output)) {
                 result = "Export finished: " + output;
+                if (!keepFrames) {
+                    deleteFrames();
+                }
             } else {
                 result = "ffmpeg exited with code " + code + "; PNG frames are in " + framesDir;
             }

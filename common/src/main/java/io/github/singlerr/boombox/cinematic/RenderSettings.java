@@ -36,6 +36,7 @@ public final class RenderSettings {
     private float ambientOcclusion = 0.3F;
     private float rayTracing = 0.2F;
     private boolean freezeWorld = false;
+    private boolean keepFrames = true;
 
     public OutputAspect aspect() {
         return aspect;
@@ -259,6 +260,15 @@ public final class RenderSettings {
         this.freezeWorld = freezeWorld;
     }
 
+    /** False when the PNG frames may go once the film is encoded. */
+    public boolean keepFrames() {
+        return keepFrames;
+    }
+
+    public void setKeepFrames(boolean keepFrames) {
+        this.keepFrames = keepFrames;
+    }
+
     /** True when ffmpeg must resize/crop/pad the captured frames. */
     public boolean transformsFrame() {
         return aspect != OutputAspect.SOURCE || width > 0 || height > 0;
@@ -317,6 +327,7 @@ public final class RenderSettings {
         copy.ambientOcclusion = ambientOcclusion;
         copy.rayTracing = rayTracing;
         copy.freezeWorld = freezeWorld;
+        copy.keepFrames = keepFrames;
         return copy;
     }
 
@@ -346,6 +357,7 @@ public final class RenderSettings {
         ambientOcclusion = other.ambientOcclusion;
         rayTracing = other.rayTracing;
         freezeWorld = other.freezeWorld;
+        keepFrames = other.keepFrames;
     }
 
     public JsonObject toJson() {
@@ -372,6 +384,7 @@ public final class RenderSettings {
         object.addProperty("ambientOcclusion", ambientOcclusion);
         object.addProperty("rayTracing", rayTracing);
         object.addProperty("freezeWorld", freezeWorld);
+        object.addProperty("keepFrames", keepFrames);
         return object;
     }
 
@@ -404,6 +417,7 @@ public final class RenderSettings {
             settings.setAmbientOcclusion((float) CameraKeyframe.optionalNumber(object, "ambientOcclusion", 0.3));
             settings.setRayTracing((float) CameraKeyframe.optionalNumber(object, "rayTracing", 0.2));
             settings.setFreezeWorld(CameraKeyframe.optionalBoolean(object, "freezeWorld", false));
+            settings.setKeepFrames(CameraKeyframe.optionalBoolean(object, "keepFrames", true));
             return settings;
         } catch (RuntimeException exception) {
             return fallback == null ? new RenderSettings() : fallback;
