@@ -54,13 +54,13 @@ README hero banner.
 - Private vulnerability reporting: enabled (matches `SECURITY.md`)
 - Merge settings: allow squash merging, auto-delete head branches on merge, allow auto-merge
 - Wiki: optional (all durable docs live in `docs/` and `README.md`)
-- Releases: created from `v*` tags by `.github/workflows/release.yml`; attach the two distributable jars only
+- Releases: created from `v*` tags by `.github/workflows/release.yml`; it attaches the two distributable jars. Add the MP4 files of a new film by hand
 
 ## Apply with `gh`
 
 ```bash
 gh repo edit westernbear/celerant_boombox \
-  --description "Flashback-style cinematic camera & VRM expression recorder for Minecraft 26.3 (Fabric + NeoForge) with an in-game timeline editor, live preview and PNG/MP4 export for Celerant VRM avatars." \
+  --description "Direct a music video inside Minecraft 26.3: cameras, VRM acting, beat hits, and slow motion on one timeline, exported as MP4. Addon for Celerant (Fabric + NeoForge)." \
   --homepage "https://github.com/westernbear/celerant_boombox/releases/latest" \
   --add-topic minecraft \
   --add-topic minecraft-mod \
