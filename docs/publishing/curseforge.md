@@ -1,7 +1,7 @@
 # CurseForge publishing
 
 > **Uploaded:** project ID `1876580` (description, icon, and gallery are edited on the authors page — the
-> CurseForge API only uploads files). Latest upload **v1.2.1**: Fabric `10593799`, NeoForge `10593800`
+> CurseForge API only uploads files). Latest upload **v1.3.0**: Fabric `10595137`, NeoForge `10595142`
 > (`Client`, `26.3`, `Java 25`, `Fabric`/`NeoForge`, release). Description to paste: [`curseforge-description.md`](curseforge-description.md).
 
 CurseForge's Author API can upload and update files for an existing project, but it **cannot create a project**.

@@ -1,7 +1,7 @@
 # Modrinth / CurseForge listing kit
 
 > **Published:** Modrinth project [`celerant-boombox`](https://modrinth.com/mod/celerant-boombox) (`8rfscfIY`).
-> Latest upload **v1.2.1**: Fabric `p4Hg6RQy` + NeoForge `SW1pnT2z`.
+> Latest upload **v1.3.0**: Fabric `TUTzDs7b` + NeoForge `xwPgesI5`, with new body and gallery image.
 
 Copy-paste material for publishing Celerant Boombox on Modrinth and mirroring it on CurseForge. Complete the
 pre-launch checklist in [`playbook.md`](playbook.md) before submitting.
