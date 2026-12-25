@@ -7,7 +7,7 @@ typography system and section structure with original CC0 audio, original lyric 
 
 > The reference's music, lyrics and anime footage are copyrighted. They are analysed here and **not** bundled in
 > this repository; the recreation substitutes an original synthesised CC0 track (`assets/mv/magic_dawn.wav`) and
-> original captions written to the same beat grid. See [`magic-mv.md`](magic-mv.md) for the asset credits.
+> original captions written to the same beat grid. The recreation itself was removed after 1.2.0.
 
 ## 1. Format & technical profile
 
