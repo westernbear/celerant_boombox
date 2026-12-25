@@ -84,7 +84,6 @@ public final class BoomboxGameTestSuite {
         double seconds = (System.nanoTime() - startNanos) / 1_000_000_000.0;
         System.out.printf(Locale.ROOT, "[Boombox GameTest] all scenarios passed in %.2fs%n", seconds);
         GalleryCapture.captureIfRequested(driver);
-        MusicVideoCapture.captureIfRequested(driver);
     }
 
     // ---- Celerant bridge ----
