@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-25
+
 ### Changed
 
 - New mod icon, logo, and social card: a pixel-art boombox with a speaker and a camera lens.
@@ -184,6 +186,8 @@ All notable changes to this project are documented here. The format is based on
 
 - Rolling the camera no longer overwrites yaw/pitch orientation (roll is now composed onto the view rotation).
 
+[1.2.1]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.2.1
+[1.2.0]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.2.0
 [1.1.2]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.1.2
 [1.1.1]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.1.1
 [1.1.0]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.1.0

@@ -242,8 +242,8 @@ On NeoForge, update both optional mods together if installed.
 3. Download the jar for your loader from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest),
    [Modrinth](https://modrinth.com/mod/celerant-boombox) or
    [CurseForge](https://www.curseforge.com/minecraft/mc-mods/celerant-boombox) and drop it into your `mods/` folder:
-   - Fabric: `celerant_boombox-fabric-1.2.0.jar` (requires Fabric API)
-   - NeoForge: `celerant_boombox-neoforge-1.2.0.jar`
+   - Fabric: `celerant_boombox-fabric-1.2.1.jar` (requires Fabric API)
+   - NeoForge: `celerant_boombox-neoforge-1.2.1.jar`
 4. Optional: install `ffmpeg` and make sure `ffmpeg` is on `PATH` for automatic MP4 encoding.
 5. Launch the game, join a world and press `F6` (or run `/boombox editor` / `/boombox status`).
 
@@ -574,8 +574,8 @@ On Windows use `gradlew.bat` instead of `sh gradlew`.
 
 Outputs:
 
-- `fabric/build/libs/celerant_boombox-fabric-1.2.0.jar`
-- `neoforge/build/libs/celerant_boombox-neoforge-1.2.0.jar`
+- `fabric/build/libs/celerant_boombox-fabric-1.2.1.jar`
+- `neoforge/build/libs/celerant_boombox-neoforge-1.2.1.jar`
 
 The client GameTests cover:
 

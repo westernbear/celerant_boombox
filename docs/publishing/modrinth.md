@@ -87,8 +87,8 @@ Upload from the GitHub Release for the tag:
 
 | Loader | File | Game versions | Release channel |
 |---|---|---|---|
-| Fabric | `celerant_boombox-fabric-1.2.0.jar` | 26.3 | Release |
-| NeoForge | `celerant_boombox-neoforge-1.2.0.jar` | 26.3 | Release |
+| Fabric | `celerant_boombox-fabric-1.2.1.jar` | 26.3 | Release |
+| NeoForge | `celerant_boombox-neoforge-1.2.1.jar` | 26.3 | Release |
 
 Do **not** upload `*-sources.jar` or `*-dev.jar`. Paste the matching section of
 [`CHANGELOG.md`](../../CHANGELOG.md) as the version changelog and link the GitHub Release as a dependency/companion
