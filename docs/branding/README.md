@@ -1,29 +1,27 @@
 # Brand assets
 
+A boombox in 32x32 pixel art: a speaker on the left, a camera lens on the right, play in between.
+
 | File | Use |
 |---|---|
-| `logo.png` | Full wordmark on transparent background, light text (dark backgrounds, README banners, videos) |
-| `logo-on-light.png` | Full wordmark on transparent background, dark text (light backgrounds, docs) |
-| `logo.svg` | Vector wordmark + mark (fonts: Segoe UI / Arial fallback) |
-| `../social-preview.png` | 1280×640 GitHub social preview banner and README hero image |
-| `../../common/src/main/resources/assets/celerant_boombox/icon.png` | 256×256 mod icon (also copied to `neoforge/src/main/resources/icon.png`) |
-| `../gallery/*.png` | In-game editor screenshots for README / Modrinth / CurseForge |
+| `icon.png` | 512x512 icon for Modrinth and CurseForge |
+| `logo.png` / `logo-on-light.png` | Icon and name on a transparent background, for dark / light pages |
+| `logo.svg` | The same as `logo.png`, as vectors |
+| `../social-preview.png` | 1280x640 card for GitHub, on a frame of Night Shift |
+| `../../common/src/main/resources/assets/celerant_boombox/icon.png` | 256x256 mod icon (the same file is in `neoforge/src/main/resources/`) |
 
 ## Palette
 
 | Role | Hex |
 |---|---|
-| Background top / bottom | `#0D1119` / `#1B2434` |
-| Accent (camera keys, BOOMBOX) | `#E8A33D` |
-| Secondary (expression keys) | `#5CC8FF` |
-| Playhead / alert | `#FF5C66` |
-| Text on dark | `#F5F7FB` |
-| Muted text | `#A0ADC1` |
+| Night, top / bottom | `#150C2C` / `#2F1B5C` |
+| Pink (speaker, BOOMBOX) | `#FF4FA3` |
+| Cyan (lens, level meter) | `#22D3EE` |
+| Yellow (play) | `#FFD36B` |
+| Shell | `#D9D1F0` |
 
-Regenerate PNGs (icon, social preview, both logo variants) from the repo root:
+Everything here is drawn by one script. Edit it and run it from the repo root (needs Pillow):
 
 ```bash
 python scripts/generate_brand_assets.py
 ```
-
-Requires Pillow. `docs/branding/logo.svg` is edited by hand.

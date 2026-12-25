@@ -636,7 +636,7 @@ The gallery screenshots and social preview are reproducible:
 
 # The film at the top of this page: see docs/mv/night-shift.md
 
-# Rebuild icon.png (Fabric + NeoForge resources) and docs/social-preview.png (requires Pillow)
+# Rebuild the mod icon, the logos in docs/branding, and docs/social-preview.png (requires Pillow)
 python scripts/generate_brand_assets.py
 ```
 

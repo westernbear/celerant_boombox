@@ -1,6 +1,6 @@
 # CurseForge publishing
 
-> **Uploaded:** project ID `1876580` (create/fill the authors-page description, icon and gallery manually — the
+> **Uploaded:** project ID `1876580` (description, icon, and gallery are edited on the authors page — the
 > CurseForge API only uploads files). Latest upload **v1.2.0**: Fabric `10593553`, NeoForge `10593554`
 > (`Client`, `26.3`, `Java 25`, `Fabric`/`NeoForge`, release). Description to paste: [`curseforge-description.md`](curseforge-description.md).
 
@@ -17,8 +17,8 @@ Project creation and gallery/description editing happen on the CurseForge author
    - Category: `Utility & QoL` / `Cosmetic` (whichever CurseForge offers for client mods)
    - Game: Minecraft, Mod loader: both Fabric and NeoForge files can live in one project
    - Upload the description body from [`modrinth.md`](modrinth.md), icon
-     [`docs/branding/logo-on-light.png`](../../docs/branding/logo-on-light.png) or the 256px icon, and gallery images
-     from `docs/gallery/` in the documented order.
+     [`docs/branding/icon.png`](../../docs/branding/icon.png), and gallery images from `docs/media/` and
+     `docs/gallery/`. CurseForge takes PNG, JPG, GIF, and WebP up to 2 MB each.
 3. Generate an Author API token at
    [authors.curseforge.com/#/settings/api-tokens](https://authors.curseforge.com/#/settings/api-tokens).
 4. Note the numeric project ID from the project URL (`.../minecraft/mc-mods/<slug>` → project overview shows the ID).

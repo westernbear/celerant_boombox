@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- New mod icon, logo, and social card: a pixel-art boombox with a speaker and a camera lens.
+
 ## [1.2.0] - 2026-12-25
 
 ### Added
