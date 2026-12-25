@@ -124,6 +124,11 @@ final class PreviewAudioPlayer {
         }
     }
 
+    /** True when the song played to its end. */
+    boolean finished() {
+        return clip != null && clip.getMicrosecondPosition() >= clip.getMicrosecondLength();
+    }
+
     void stop() {
         Clip current = clip;
         clip = null;

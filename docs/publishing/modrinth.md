@@ -51,6 +51,14 @@ One command puts a hit on every beat of a song: `/boombox hit beat 128.57 14.93 
 
 ![The rain hangs in the air while the camera flies around a dancer in the middle of a kick](docs/media/bullet-time.webp)
 
+## Act it out in VR
+
+With [Vivecraft](https://modrinth.com/mod/vivecraft) and [Celerant Vivecraft](https://github.com/westernbear/celerant-vivecraft), `/boombox take record` records your whole body to the music. The take plays back where you recorded it. Walk around it, film it with the camera in your hand (`/boombox take camera`), and export it without VR.
+
+![Left: the headset sees the recorded avatar from the side. Right: the film camera sees the same take from the front](docs/media/vr-take.jpg)
+
+*Left: the headset. Right: the film camera, on the desktop. New in 1.3.0 and tested with Vivecraft's simulated headset only. [Tell us how it runs on yours](https://github.com/westernbear/celerant_boombox/issues).*
+
 ## See all of it on a timeline
 
 Press `F6`. Scrub, drag keys, and watch the world behind the editor follow.
@@ -71,8 +79,9 @@ Client-side, for Minecraft 26.3 and Java 25 on Fabric and NeoForge. It works on 
 
 1. Put the JAR for your loader into `mods/`. Fabric also needs Fabric API.
 2. For VRM avatars, install [Celerant](https://modrinth.com/mod/celerant) 1.7.0 with [MCglTF](https://modrinth.com/mod/mcgltf-with-vrm) 26.3-2.6.1. The camera, the editor, and the export work without them.
-3. For MP4 files, install [`ffmpeg`](https://ffmpeg.org/) and put it on `PATH`. Without it you get PNG frames.
-4. Join a world and press `F6`.
+3. To act in VR, add [Vivecraft](https://modrinth.com/mod/vivecraft) 26.3-1.3.19 and [Celerant Vivecraft](https://github.com/westernbear/celerant-vivecraft/releases) 1.5.0.
+4. For MP4 files, install [`ffmpeg`](https://ffmpeg.org/) and put it on `PATH`. Without it you get PNG frames.
+5. Join a world and press `F6`.
 
 [All commands](https://github.com/westernbear/celerant_boombox#commands) · [Source and issues](https://github.com/westernbear/celerant_boombox) · [Changelog](https://github.com/westernbear/celerant_boombox/blob/master/CHANGELOG.md) · AGPL-3.0-only
 
@@ -87,8 +96,8 @@ Upload from the GitHub Release for the tag:
 
 | Loader | File | Game versions | Release channel |
 |---|---|---|---|
-| Fabric | `celerant_boombox-fabric-1.2.1.jar` | 26.3 | Release |
-| NeoForge | `celerant_boombox-neoforge-1.2.1.jar` | 26.3 | Release |
+| Fabric | `celerant_boombox-fabric-1.3.0.jar` | 26.3 | Release |
+| NeoForge | `celerant_boombox-neoforge-1.3.0.jar` | 26.3 | Release |
 
 Do **not** upload `*-sources.jar` or `*-dev.jar`. Paste the matching section of
 [`CHANGELOG.md`](../../CHANGELOG.md) as the version changelog and link the GitHub Release as a dependency/companion
@@ -122,7 +131,7 @@ project body/summary when `--project-id` is supplied; add a showcase video from 
 
 `GALLERY` in `scripts/publish_modrinth.py` holds the order and the texts.
 
-1. `docs/media/night-shift.webp` (featured), `hits.webp`, `bullet-time.webp`, `editor.webp`
+1. `docs/media/night-shift.webp` (featured), `hits.webp`, `bullet-time.webp`, `vr-take.jpg`, `editor.webp`
 2. `docs/media/close-up.jpg`, `drift.jpg`, `dance.jpg`, `tunnel.jpg`
 3. `docs/gallery/01-timeline-camera.png` to `06-avatar-preview-wave.png`
 

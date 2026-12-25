@@ -45,6 +45,10 @@ public final class BoomboxPostEffect {
         if (!controller.isPlaying() && !controller.isEditorPreviewActive()) {
             return false;
         }
+        // Shake, flashes, and blur belong to the film camera; in a headset they make people sick.
+        if (VivecraftBridge.drawsHeadset()) {
+            return false;
+        }
         CinematicProject project = controller.project();
         return project.renderSettings().screenSpaceEffectsEnabled() || project.hasDepthOfField()
                 || !project.hits().isEmpty();

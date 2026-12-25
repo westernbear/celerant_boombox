@@ -21,6 +21,7 @@ import io.github.singlerr.boombox.cinematic.Easing;
 import io.github.singlerr.boombox.cinematic.PoseLibrary;
 import io.github.singlerr.boombox.cinematic.ProjectStore;
 import io.github.singlerr.boombox.cinematic.SpeedKeyframe;
+import io.github.singlerr.boombox.cinematic.TakeStore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.SharedSuggestionProvider;
 
@@ -59,6 +60,9 @@ public final class BoomboxCommands {
         SuggestionProvider<S> hitIndices = indexSuggestionProvider(() -> controller().project().hits().size());
         SuggestionProvider<S> hitKinds = (context, builder) -> SharedSuggestionProvider.suggest(
                 List.of("zoom", "split", "flash", "invert", "shake"), builder);
+        SuggestionProvider<S> takeIndices = indexSuggestionProvider(() -> controller().project().takes().size());
+        SuggestionProvider<S> takeNames = (context, builder) ->
+                SharedSuggestionProvider.suggest(TakeStore.list(gameDir()), builder);
         SuggestionProvider<S> focusIndices = indexSuggestionProvider(() -> controller().project().focusKeys().size());
         SuggestionProvider<S> poseNames = (context, builder) ->
                 SharedSuggestionProvider.suggest(PoseLibrary.presetNames(), builder);
@@ -580,6 +584,62 @@ public final class BoomboxCommands {
                 .then(source.literal("status")
                         .executes(context -> run(source, context, () -> controller().worldStatus())));
 
+        var take = source.literal("take")
+                .then(source.literal("record")
+                        .executes(context -> run(source, context,
+                                () -> controller().recordTake("take", 0.0, CinematicController.COUNT_IN)))
+                        .then(source.argument("name", StringArgumentType.word())
+                                .executes(context -> run(source, context,
+                                        () -> controller().recordTake(StringArgumentType.getString(context, "name"),
+                                                0.0, CinematicController.COUNT_IN)))
+                                .then(source.argument("start", DoubleArgumentType.doubleArg(0.0, 86400.0))
+                                        .executes(context -> run(source, context,
+                                                () -> controller().recordTake(
+                                                        StringArgumentType.getString(context, "name"),
+                                                        DoubleArgumentType.getDouble(context, "start"),
+                                                        CinematicController.COUNT_IN)))
+                                        .then(source.argument("countIn", DoubleArgumentType.doubleArg(0.0, 60.0))
+                                                .executes(context -> run(source, context,
+                                                        () -> controller().recordTake(
+                                                                StringArgumentType.getString(context, "name"),
+                                                                DoubleArgumentType.getDouble(context, "start"),
+                                                                DoubleArgumentType.getDouble(context, "countIn"))))))))
+                .then(source.literal("camera")
+                        .executes(context -> run(source, context,
+                                () -> controller().recordCamera(0.0, CinematicController.COUNT_IN,
+                                        CinematicController.SMOOTHING)))
+                        .then(source.argument("start", DoubleArgumentType.doubleArg(0.0, 86400.0))
+                                .executes(context -> run(source, context,
+                                        () -> controller().recordCamera(DoubleArgumentType.getDouble(context, "start"),
+                                                CinematicController.COUNT_IN, CinematicController.SMOOTHING)))
+                                .then(source.argument("smoothing", DoubleArgumentType.doubleArg(0.0, 5.0))
+                                        .executes(context -> run(source, context,
+                                                () -> controller().recordCamera(
+                                                        DoubleArgumentType.getDouble(context, "start"),
+                                                        CinematicController.COUNT_IN,
+                                                        DoubleArgumentType.getDouble(context, "smoothing")))))))
+                .then(source.literal("stop")
+                        .executes(context -> run(source, context, () -> controller().stopTake())))
+                .then(source.literal("use")
+                        .then(source.argument("name", StringArgumentType.word())
+                                .suggests(takeNames)
+                                .executes(context -> run(source, context,
+                                        () -> controller().takeUse(StringArgumentType.getString(context, "name"), 0.0)))
+                                .then(source.argument("start", DoubleArgumentType.doubleArg(-600.0, 86400.0))
+                                        .executes(context -> run(source, context,
+                                                () -> controller().takeUse(
+                                                        StringArgumentType.getString(context, "name"),
+                                                        DoubleArgumentType.getDouble(context, "start")))))))
+                .then(source.literal("list")
+                        .executes(context -> run(source, context, () -> controller().takeList())))
+                .then(source.literal("remove")
+                        .then(source.argument("index", IntegerArgumentType.integer(1, CinematicProject.MAX_TAKES))
+                                .suggests(takeIndices)
+                                .executes(context -> run(source, context,
+                                        () -> controller().takeRemove(IntegerArgumentType.getInteger(context, "index") - 1)))))
+                .then(source.literal("clear")
+                        .executes(context -> run(source, context, () -> controller().takeClear())));
+
         var ragdoll = source.literal("ragdoll")
                 .then(source.literal("add")
                         .then(source.argument("time", DoubleArgumentType.doubleArg(0.0, 86400.0))
@@ -802,6 +862,7 @@ public final class BoomboxCommands {
                 .then(importCmd)
                 .then(sequence)
                 .then(world)
+                .then(take)
                 .then(focus)
                 .then(hit)
                 .then(camera)

@@ -1,5 +1,6 @@
 package io.github.singlerr.boombox.client;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
@@ -46,6 +47,9 @@ public final class CelerantBridge {
     private static Method runtimeSetPoseOverrideTranslations;
     private static Method runtimeClearPoseOverride;
     private static Method runtimeHasPoseOverride;
+    private static Method runtimeSetTrackingPose;
+    private static Field runtimeTrackingPose;
+    private static Field runtimeTrackingTranslations;
     private static Method runtimeSkeletonProfile;
     private static Method runtimeSetSpringBoneEnabled;
     private static Method runtimeSpringBonesEnabled;
@@ -73,6 +77,9 @@ public final class CelerantBridge {
         runtimeSetPoseOverrideTranslations = null;
         runtimeClearPoseOverride = null;
         runtimeHasPoseOverride = null;
+        runtimeSetTrackingPose = null;
+        runtimeTrackingPose = null;
+        runtimeTrackingTranslations = null;
         runtimeSkeletonProfile = null;
         runtimeSetSpringBoneEnabled = null;
         runtimeSpringBonesEnabled = null;
@@ -134,6 +141,11 @@ public final class CelerantBridge {
             runtimeLoad = optionalAccessible(runtimeClass, "load", String.class, Vec3.class);
             runtimeUnload = optionalAccessible(runtimeClass, "unload");
             runtimePlace = optionalAccessible(runtimeClass, "place", Vec3.class);
+            runtimeSetTrackingPose = optionalAccessible(runtimeClass, "setTrackingPoseOverride", Map.class, Map.class);
+            runtimeTrackingPose = runtimeClass.getDeclaredField("trackingPose");
+            runtimeTrackingPose.setAccessible(true);
+            runtimeTrackingTranslations = runtimeClass.getDeclaredField("trackingPoseTranslations");
+            runtimeTrackingTranslations.setAccessible(true);
         } catch (Throwable ignored) {
             // optional cinematic hooks require the extended Celerant API
         }
@@ -334,6 +346,49 @@ public final class CelerantBridge {
             return result instanceof Boolean active && active;
         } catch (Throwable throwable) {
             return false;
+        }
+    }
+
+    /**
+     * The full-body pose that is on the avatar now, from live VR or from {@link #setTrackingPose}: a new unmodifiable
+     * map for every pose, with a rotation {@code [x, y, z, w]} for each bone. Null without one.
+     */
+    public static Map<String, float[]> trackingPose() {
+        resolve();
+        return tracking(runtimeTrackingPose);
+    }
+
+    /** The model-space offset of the hips in {@link #trackingPose}. */
+    public static float[] trackingHips() {
+        Map<String, float[]> translations = tracking(runtimeTrackingTranslations);
+        float[] hips = translations == null ? null : translations.get("hips");
+        return hips == null ? new float[3] : hips;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, float[]> tracking(Field field) {
+        Object runtime = runtime();
+        if (runtime == null || field == null) {
+            return null;
+        }
+        try {
+            return (Map<String, float[]>) field.get(runtime);
+        } catch (Throwable throwable) {
+            return null;
+        }
+    }
+
+    /** Puts a recorded full-body pose on the avatar and returns what {@link #trackingPose} is then, or null. */
+    public static Map<String, float[]> setTrackingPose(Map<String, float[]> rotations, float[] hips) {
+        Object runtime = runtime();
+        if (runtime == null || runtimeSetTrackingPose == null) {
+            return null;
+        }
+        try {
+            return Boolean.TRUE.equals(runtimeSetTrackingPose.invoke(runtime, rotations, Map.of("hips", hips)))
+                    ? trackingPose() : null;
+        } catch (Throwable throwable) {
+            return null;
         }
     }
 

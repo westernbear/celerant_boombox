@@ -4,7 +4,6 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 
-import com.mojang.blaze3d.platform.InputConstants;
 
 
 import io.github.singlerr.boombox.CelerantBoombox;
@@ -24,13 +23,11 @@ public final class CelerantBoomboxFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         CelerantBoombox.init();
-        BoomboxClient.init(FabricLoader.getInstance().isModLoaded("celerant"));
-        KeyMapping editorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.celerant_boombox.editor",
-                InputConstants.Type.KEYBOARD,
-                InputConstants.KEY_F6,
-                KeyMapping.Category.MISC));
-        BoomboxClient.setEditorKey(editorKey);
+        BoomboxClient.init(FabricLoader.getInstance().isModLoaded("celerant"),
+                FabricLoader.getInstance().isModLoaded("vivecraft"));
+        for (KeyMapping key : BoomboxClient.createKeys()) {
+            KeyMappingHelper.registerKeyMapping(key);
+        }
         ClientTickEvents.END_CLIENT_TICK.register(client -> BoomboxClient.tick());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 BoomboxCommands.register(dispatcher, new BoomboxCommands.Source<FabricClientCommandSource>() {

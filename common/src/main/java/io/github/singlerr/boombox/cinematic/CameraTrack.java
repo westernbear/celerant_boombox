@@ -69,6 +69,13 @@ public final class CameraTrack {
         return index;
     }
 
+    /** Puts {@code replacement} in place of every key from {@code start} to {@code end}. */
+    public void replaceRange(double start, double end, List<CameraKeyframe> replacement) {
+        keys.removeIf(key -> key.time() >= start && key.time() <= end);
+        keys.addAll(replacement);
+        keys.sort(Comparator.comparingDouble(CameraKeyframe::time));
+    }
+
     public CameraKeyframe removeKey(int index) {
         return keys.remove(index);
     }

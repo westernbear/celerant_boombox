@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-25
+
+### Added
+
+- **Act in VR**: with [Celerant Vivecraft](https://github.com/westernbear/celerant-vivecraft), `/boombox take record`
+  records your whole body to the music. The take plays back where you recorded it, also without VR and in exports, so you
+  can watch it, film it, and act beside it. Takes are files in `boombox/takes/` and are saved in projects as `takes`.
+- **Film by hand in VR**: `/boombox take camera` turns the path of Vivecraft's handheld camera into keys of the active
+  camera, with adjustable smoothing.
+- Two keys without a default binding, **Record Body Take** and **Film Camera by Hand**, to start and stop from inside VR.
+
+### Changed
+
+- While a film plays in VR, the desktop shows the film camera, and the headset keeps your own view without cuts, shakes,
+  and post effects.
+
+### Fixed
+
+- Playback in VR did not run: camera, poses, expressions, and music stood still.
+- Pose keys did not show on an avatar with a live VR body.
+- Export in VR wrote black pictures. Boombox now asks you to turn VR off first.
+
 ## [1.2.1] - 2026-12-25
 
 ### Changed
@@ -186,6 +208,7 @@ All notable changes to this project are documented here. The format is based on
 
 - Rolling the camera no longer overwrites yaw/pitch orientation (roll is now composed onto the view rotation).
 
+[1.3.0]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.3.0
 [1.2.1]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.2.1
 [1.2.0]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.2.0
 [1.1.2]: https://github.com/westernbear/celerant_boombox/releases/tag/v1.1.2

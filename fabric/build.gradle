@@ -54,6 +54,13 @@ dependencies {
         runtimeOnly "maven.modrinth:eHe8QhtD:m4uSNYKb"
         runtimeOnly "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
     }
+    // VR checks run on Vivecraft's headset-less null driver.
+    //   -PboomboxVivecraftJar=... -PboomboxCelerantVivecraftJar=...
+    ['boomboxVivecraftJar', 'boomboxCelerantVivecraftJar'].each { name ->
+        if (providers.gradleProperty(name).isPresent()) {
+            runtimeOnly files(providers.gradleProperty(name).get())
+        }
+    }
 
     // Fabric API. This is technically optional, but you probably want it anyway.
     implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
@@ -127,6 +134,11 @@ configurations {
 }
 
 tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+    // A crash must end the run. The loader's error window would keep it waiting for a click.
+    systemProperty 'fabric.noGui', 'true'
+    if (project.hasProperty('boomboxVivecraftJar')) {
+        systemProperty 'celerant_boombox.vr', 'true'
+    }
     if (project.hasProperty('boomboxGalleryDir')) {
         systemProperty 'celerant_boombox.galleryDir', project.property('boomboxGalleryDir').toString()
     }

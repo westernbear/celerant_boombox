@@ -178,6 +178,8 @@ GALLERY = [
      "The same shots without and with hits on the beat.", False),
     ("media/bullet-time.webp", "Stop the world, not the camera",
      "World speed keys hold the rain in the air while the camera moves on.", False),
+    ("media/vr-take.jpg", "Act it out in VR",
+     "Left: the headset watches a recorded take. Right: the film camera on the desktop.", False),
     ("media/editor.webp", "The film on the timeline",
      "Scrubbing through Night Shift in the timeline editor.", False),
     ("media/close-up.jpg", "Focus pulls and expressions",

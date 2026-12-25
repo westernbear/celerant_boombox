@@ -1,3 +1,5 @@
 {
-  "key.celerant_boombox.editor": "Open Boombox Editor"
+  "key.celerant_boombox.editor": "Open Boombox Editor",
+  "key.celerant_boombox.take": "Boombox: Record Body Take (VR)",
+  "key.celerant_boombox.take_camera": "Boombox: Film Camera by Hand (VR)"
 }

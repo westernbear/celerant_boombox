@@ -4,12 +4,15 @@
   "compatibilityLevel": "JAVA_25",
   "minVersion": "0.8",
   "client": [
+    "AvatarRendererMixin",
     "CameraMixin",
     "ClientLevelMixin",
     "DeltaTrackerTimerMixin",
     "GameRendererMixin",
     "HudMixin",
     "IrisTimerMixin",
+    "LevelExtractorMixin",
+    "LivingEntityRendererMixin",
     "MinecraftMixin"
   ],
   "mixins": [

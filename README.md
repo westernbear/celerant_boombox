@@ -44,6 +44,17 @@ ShaderPack to a crawl. The camera and the music keep their pace.
 
 ![The rain hangs in the air while the camera flies around a dancer in the middle of a kick](docs/media/bullet-time.webp)
 
+### Act it out in VR
+
+With [Vivecraft](https://modrinth.com/mod/vivecraft) and
+[Celerant Vivecraft](https://github.com/westernbear/celerant-vivecraft), `/boombox take record` records your whole body to
+the music. The take plays back where you recorded it, so you can walk around it, film it by hand, and export it without
+VR.
+
+![Left: the headset sees the recorded avatar from the side. Right: the film camera sees the same take from the front](docs/media/vr-take.jpg)
+
+*Left: the headset. Right: the film camera, on the desktop. Recorded with simulated hands, not with a headset.*
+
 ### See all of it on a timeline
 
 Press `F6`. Scrub, drag keys, and watch the world behind the editor follow.
@@ -165,6 +176,12 @@ The editor, with the CC0 Sendagaya Shino avatar:
   Per-channel VMD Bezier interpolation curves are applied to bone translation/rotation channels and bone local
   translations (for example `センター` root motion, scaled from MMD units to meters) are passed through Celerant's
   pose translation override; `poseKeys[].translations` and `PoseState.translations` round-trip in JSON.
+- **VR performance takes** (with [Vivecraft](https://modrinth.com/mod/vivecraft) and
+  [Celerant Vivecraft](https://github.com/westernbear/celerant-vivecraft)): `/boombox take record` counts in, plays the
+  film, and records your whole body and where you stand. The take plays back at that place while you walk around it,
+  and it needs no VR to play or export. `/boombox take camera` films with the camera in your hand and smooths the
+  shot into normal camera keys. While a film plays in VR, the desktop shows the film camera and the headset keeps your
+  own view. See the [VR research notes](docs/research/vr-integration-research.md).
 - **World clip recording/replay**: `/boombox world record start <name>` captures the client-observed world at 20 Hz —
   entity transform tracks within 64 blocks and block state changes through a `ClientLevel.setBlock` hook — then
   `/boombox world record stop` saves `<gameDir>/boombox/world/<name>.json` and attaches it to the project. During
@@ -227,6 +244,7 @@ The editor, with the CC0 Sendagaya Shino avatar:
 | Side | **Client-side** only (safe to use on singleplayer or any server) |
 | Celerant | **1.3.4+**, **1.7.0** recommended, for expression mixes, pose override, aim-IK, skeleton profile and spring-bone control (optional for camera/editor/export) |
 | MCglTF | **26.3-2.5.4+** (Celerant dependency), **26.3-2.6.1** recommended: depth of field and ambient occlusion see toon-shaded avatars only from this version on |
+| Vivecraft, Celerant Vivecraft | Optional, to record takes in VR. Tested with Vivecraft **26.3-1.3.19** and Celerant Vivecraft **1.5.0** on Vivecraft's headset-less driver, not yet with a physical headset |
 | `ffmpeg` | Optional, on `PATH` for automatic `cinematic.mp4` encoding |
 
 Supported mods: [Celerant](https://modrinth.com/mod/celerant) (VRM avatars) **1.3.4+** with
@@ -242,8 +260,8 @@ On NeoForge, update both optional mods together if installed.
 3. Download the jar for your loader from [Releases](https://github.com/westernbear/celerant_boombox/releases/latest),
    [Modrinth](https://modrinth.com/mod/celerant-boombox) or
    [CurseForge](https://www.curseforge.com/minecraft/mc-mods/celerant-boombox) and drop it into your `mods/` folder:
-   - Fabric: `celerant_boombox-fabric-1.2.1.jar` (requires Fabric API)
-   - NeoForge: `celerant_boombox-neoforge-1.2.1.jar`
+   - Fabric: `celerant_boombox-fabric-1.3.0.jar` (requires Fabric API)
+   - NeoForge: `celerant_boombox-neoforge-1.3.0.jar`
 4. Optional: install `ffmpeg` and make sure `ffmpeg` is on `PATH` for automatic MP4 encoding.
 5. Launch the game, join a world and press `F6` (or run `/boombox editor` / `/boombox status`).
 
@@ -357,6 +375,11 @@ All commands are client-side (`/boombox ...`):
 | `/boombox pose add <time> <preset> <weight> <duration> [fadeIn] [fadeOut]` | Add a timed humanoid pose key (`idle`, `wave`, `bow`, `cheer`, `point`, `think`, `dramatic`, `dance`). |
 | `/boombox pose lookat <0..1>` | Blend in procedural head/neck aim-IK toward the camera. |
 | `/boombox pose list\|clear` / `pose remove <index>` | Inspect or edit pose keys. |
+| `/boombox take record [name] [start] [countIn]` | Record your VR body from `start`, after a count-in (3 s). Ends with the song or `take stop`. |
+| `/boombox take camera [start] [smoothing]` | Film with Vivecraft's handheld camera into the active camera (smoothing 0.3 s). |
+| `/boombox take stop` | End the take or shot and put it on the timeline. |
+| `/boombox take use <name> [start]` | Play a saved take from `start`. A negative start skips its beginning. |
+| `/boombox take list\|clear` / `take remove <index>` | Inspect or edit the takes of the project. The files stay. |
 | `/boombox ragdoll add <time> <duration> [weight] [seed]` | Add a deterministic impulse-driven ragdoll key. |
 | `/boombox ragdoll list\|clear` / `ragdoll remove <index>` | Inspect or edit ragdoll keys. |
 | `/boombox ik set <hand\|foot> <left\|right> <x> <y> <z> [weight]` | Set a world-space two-bone IK target for a hand or foot. |
@@ -505,6 +528,9 @@ Projects are stored under `<gameDir>/boombox/projects/<name>.json`:
   "hits": [
     {"time": 3.0, "kind": "zoom", "strength": 0.06, "decay": 0.22}
   ],
+  "takes": [
+    {"name": "chorus", "start": 12.0, "duration": 8.5}
+  ],
   "speedKeys": [
     {"time": 3.0, "speed": 1.0},
     {"time": 3.5, "speed": 0.05}
@@ -549,7 +575,8 @@ with `start`, `speed` (0.1..4.0) and a `camera` override flag; nesting is capped
 `antiAliasing`, `ambientOcclusion`, `rayTracing` and `freezeWorld` control the post effect and export freeze;
 `timeScale` (0.1..4.0) dilates preview/export time and audio tempo. `hits` start at full `strength` and fade within
 `decay` seconds; at one moment the strongest hit of a kind wins. `speedKeys` set how fast the world runs, blended
-linearly from key to key.
+linearly from key to key. `takes` play `<gameDir>/boombox/takes/<name>.json`: where they overlap, the one that starts last
+wins, and a take goes over `poseKeys`, camera gaze, and `ikTargets`.
 
 Subtitles are written as `captions.ass` beside the exported frames and burned in by ffmpeg unless `burnSubtitles` is
 false. Audio paths are resolved relative to `<gameDir>/boombox/audio`; absolute paths and `..` traversal are rejected.
@@ -574,8 +601,8 @@ On Windows use `gradlew.bat` instead of `sh gradlew`.
 
 Outputs:
 
-- `fabric/build/libs/celerant_boombox-fabric-1.2.1.jar`
-- `neoforge/build/libs/celerant_boombox-neoforge-1.2.1.jar`
+- `fabric/build/libs/celerant_boombox-fabric-1.3.0.jar`
+- `neoforge/build/libs/celerant_boombox-neoforge-1.3.0.jar`
 
 The client GameTests cover:
 
@@ -603,8 +630,14 @@ The client GameTests cover:
   deltas, actual avatar `skeletonProfile()` joints, spring-bone physics enable/restore and playback cleanup. This
   combined run is exercised on **both Fabric and NeoForge** (NeoForge `26.3.0.119` + Architectury `22.1.7`) with
   Celerant 1.7.0 + MCglTF 26.3-2.6.1.
+- VR, when the jars of Vivecraft and Celerant Vivecraft are given on top (`-PboomboxVivecraftJar=...
+  -PboomboxCelerantVivecraftJar=...`): this run replaces the normal suite. It turns on Vivecraft's headset-less driver,
+  records and plays a take, films by hand, and exports the take with VR off.
 
-Unit tests (62) cover timeline sampling, extended easings, multi-camera shot cuts/blends, follow/look-at/shake
+A crash ends a GameTest run at once: the error windows of both loaders are turned off for these tasks.
+
+Unit tests (67) cover timeline sampling, performance takes and hand-held camera paths, extended easings,
+multi-camera shot cuts/blends, follow/look-at/shake
 modifiers with entity targets and stateful damping, layered/faded expressions, pose blending + procedural gesture
 motion, procedural ragdoll settling/serialization, analytic two-bone IK reach + blending + avatar-specific skeleton
 profiles, VMD binary parsing (Bezier curves, bone translations, camera/morph/bone import), nested subsequence time
@@ -691,8 +724,16 @@ Yes for export and live preview: export muxes MP3/OGG/FLAC with `ffmpeg`, and li
 cached WAV through `ffmpeg` (WAV plays directly without `ffmpeg`). `/boombox lipsync` still requires WAV for offline
 waveform analysis.
 
+**How do I act in VR?**
+Install Vivecraft and Celerant Vivecraft, turn VR on and calibrate it before you enter a world, and load an avatar. Set
+the music with `/boombox audio set`, then use `/boombox take record chorus 12`, or put the key **Record Body Take** on
+Vivecraft's radial menu. Turn VR off in Vivecraft's settings to export. If your movement is late against the music, use
+the take again a little earlier, for example `/boombox take remove 1` and `/boombox take use chorus 11.9`.
+
 **Known limits**
 
+- **VR takes**: they hold the body, without fingers and expressions. A body that Celerant's sidecar moves cannot be
+  recorded. There is one performer per film, the player.
 - **World speed**: your client slows down, but the server does not. In single player, falling blocks and mobs that the
   server moves keep their own pace. Use `render freeze on` or a scene without them.
 - **Hardware ray tracing**: Minecraft's Java OpenGL raster renderer does not expose hardware RT/DXR/Vulkan RT,
@@ -713,7 +754,7 @@ waveform analysis.
 - Follow/look-at resolve `player`, `entity:<uuid>`, `nearest[:radius]` and `type:<id>[:radius]` on the live client
   world. Damping is exponential stateful smoothing reset on seek/playback start/export boundary; pure project sampling
   stays stateless and deterministic.
-- Automated coverage includes 62 unit tests, Fabric + NeoForge client GameTests (including world clip block-change
+- Automated coverage includes 67 unit tests, Fabric + NeoForge client GameTests (including world clip block-change
   capture, replay apply and restore), the post-effect shader/chain runtime on both loaders, gallery screenshot
   capture, and live Celerant runtime integration on Fabric and NeoForge with the generated minimal VRM fixture
   (including pose translations and actual skeleton profile). Visual tuning with a specific third-party VRM model and

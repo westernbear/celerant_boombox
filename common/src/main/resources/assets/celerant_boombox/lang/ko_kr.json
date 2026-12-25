@@ -1,3 +1,5 @@
 {
-  "key.celerant_boombox.editor": "Boombox 편집기 열기"
+  "key.celerant_boombox.editor": "Boombox 편집기 열기",
+  "key.celerant_boombox.take": "Boombox 몸 동작 녹화 (VR)",
+  "key.celerant_boombox.take_camera": "Boombox 손으로 카메라 촬영 (VR)"
 }

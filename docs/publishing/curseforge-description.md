@@ -22,6 +22,14 @@ One command puts a hit on every beat of a song: `/boombox hit beat 128.57 14.93 
 
 ![The rain hangs in the air while the camera flies around a dancer in the middle of a kick](https://raw.githubusercontent.com/westernbear/celerant_boombox/master/docs/media/bullet-time.webp)
 
+## Act it out in VR
+
+With [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft) and [Celerant Vivecraft](https://github.com/westernbear/celerant-vivecraft), `/boombox take record` records your whole body to the music. The take plays back where you recorded it. Walk around it, film it with the camera in your hand (`/boombox take camera`), and export it without VR.
+
+![Left: the headset sees the recorded avatar from the side. Right: the film camera sees the same take from the front](https://raw.githubusercontent.com/westernbear/celerant_boombox/master/docs/media/vr-take.jpg)
+
+*Left: the headset. Right: the film camera, on the desktop. New in 1.3.0 and tested with Vivecraft's simulated headset only. [Tell us how it runs on yours](https://github.com/westernbear/celerant_boombox/issues).*
+
 ## See all of it on a timeline
 
 Press `F6`. Scrub, drag keys, and watch the world behind the editor follow.
@@ -42,8 +50,9 @@ Client-side, for Minecraft 26.3 and Java 25 on Fabric and NeoForge. It works on 
 
 1. Put the JAR for your loader into `mods/`. Fabric also needs Fabric API.
 2. For VRM avatars, install [Celerant](https://www.curseforge.com/minecraft/mc-mods/celerant) 1.7.0 with [MCglTF](https://www.curseforge.com/minecraft/mc-mods/mcgltf-with-vrm) 26.3-2.6.1. The camera, the editor, and the export work without them.
-3. For MP4 files, install [`ffmpeg`](https://ffmpeg.org/) and put it on `PATH`. Without it you get PNG frames.
-4. Join a world and press `F6`.
+3. To act in VR, add [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft) 26.3-1.3.19 and [Celerant Vivecraft](https://github.com/westernbear/celerant-vivecraft/releases) 1.5.0.
+4. For MP4 files, install [`ffmpeg`](https://ffmpeg.org/) and put it on `PATH`. Without it you get PNG frames.
+5. Join a world and press `F6`.
 
 [All commands](https://github.com/westernbear/celerant_boombox#commands) · [Source and issues](https://github.com/westernbear/celerant_boombox) · [Changelog](https://github.com/westernbear/celerant_boombox/blob/master/CHANGELOG.md) · AGPL-3.0-only
 

@@ -4,6 +4,7 @@ import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -27,12 +28,17 @@ public abstract class CameraMixin {
     @Shadow
     protected abstract void setRotation(float yaw, float pitch);
 
+    /** Vivecraft places the cameras of the headset itself and skips the injection below; they keep their own view. */
+    @Unique
+    private boolean boombox$placed;
+
     @Inject(method = "alignWithEntity", at = @At("TAIL"))
     private void boombox$applyCamera(CallbackInfo ci) {
-        CameraSample sample = BoomboxClient.cameraSampleAndSync();
+        CameraSample sample = BoomboxClient.cameraSample();
         if (sample == null) {
             return;
         }
+        boombox$placed = true;
         setPosition(sample.position());
         setRotation(sample.yaw(), sample.pitch());
         if (sample.roll() != 0.0F) {
@@ -43,9 +49,18 @@ public abstract class CameraMixin {
 
     @Inject(method = "calculateFov", at = @At("HEAD"), cancellable = true)
     private void boombox$applyFov(float partialTicks, CallbackInfoReturnable<Float> cir) {
-        CameraSample sample = BoomboxClient.cameraSample();
+        CameraSample sample = boombox$placed ? BoomboxClient.cameraSample() : null;
+        boombox$placed = false;
         if (sample != null) {
             cir.setReturnValue(sample.fov());
+        }
+    }
+
+    /** The game draws the own player for a detached camera only, and in a headset no camera is detached. */
+    @Inject(method = "isDetached", at = @At("RETURN"), cancellable = true)
+    private void boombox$showTake(CallbackInfoReturnable<Boolean> cir) {
+        if (BoomboxClient.shownTake() != null) {
+            cir.setReturnValue(true);
         }
     }
 }

@@ -1,6 +1,5 @@
 package io.github.singlerr.boombox.neoforge;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -29,20 +28,16 @@ public final class CelerantBoomboxNeoForge {
             return;
         }
         CelerantBoombox.init();
-        BoomboxClient.init(ModList.get().isLoaded("celerant"));
+        BoomboxClient.init(ModList.get().isLoaded("celerant"), ModList.get().isLoaded("vivecraft"));
         modEventBus.addListener(CelerantBoomboxNeoForge::onRegisterKeyMappings);
         NeoForge.EVENT_BUS.addListener(CelerantBoomboxNeoForge::onClientTick);
         NeoForge.EVENT_BUS.addListener(CelerantBoomboxNeoForge::onRegisterCommands);
     }
 
     private static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
-        KeyMapping editorKey = new KeyMapping(
-                "key.celerant_boombox.editor",
-                InputConstants.Type.KEYBOARD,
-                InputConstants.KEY_F6,
-                KeyMapping.Category.MISC);
-        event.register(editorKey);
-        BoomboxClient.setEditorKey(editorKey);
+        for (KeyMapping key : BoomboxClient.createKeys()) {
+            event.register(key);
+        }
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {

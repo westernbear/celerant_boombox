@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +42,9 @@ import io.github.singlerr.boombox.cinematic.Shot;
 import io.github.singlerr.boombox.cinematic.SpeedKeyframe;
 import io.github.singlerr.boombox.cinematic.Subsequence;
 import io.github.singlerr.boombox.cinematic.SubtitleCue;
+import io.github.singlerr.boombox.cinematic.Take;
+import io.github.singlerr.boombox.cinematic.TakeCue;
+import io.github.singlerr.boombox.cinematic.TakeStore;
 import io.github.singlerr.boombox.cinematic.TitleLayout;
 import io.github.singlerr.boombox.cinematic.TargetProvider;
 import io.github.singlerr.boombox.cinematic.TwoBoneIk;
@@ -58,6 +62,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** Client-side cinematic state: recording, preview playback, and fixed-frame export. */
 public final class CinematicController {
+    static final double COUNT_IN = 3.0;
+    /** Seconds of hand movement on each side that make one key of a hand-held shot. */
+    static final double SMOOTHING = 0.3;
+
     private CinematicProject project = new CinematicProject("untitled");
 
     private boolean recording;
@@ -96,6 +104,15 @@ public final class CinematicController {
     private final CameraRigState cameraRigState = new CameraRigState();
     private final FilmClock filmClock = new FilmClock();
     private DoubleConsumer frameListener;
+
+    /** Set while the live VR body or the handheld camera is recorded; the timeline plays along. */
+    private TakeRecorder takeRecorder;
+    /** The takes of the project by name, read before anything plays them. */
+    private final Map<String, Take> loadedTakes = new HashMap<>();
+    /** What the avatar shows instead of the player, or null. */
+    private Take.Frame shownTake;
+    /** The pose object Celerant holds for {@link #shownTake}. Any other one comes from live VR. */
+    private Object takePose;
 
     // Timeline editor preview: scrubs and plays the timeline without touching camera perspective or HUD.
     private boolean editorPreviewActive;
@@ -402,6 +419,11 @@ public final class CinematicController {
         if (playing || exporting) {
             stopPlayback(client, true);
         }
+        try {
+            loadTakes();
+        } catch (IllegalStateException exception) {
+            message(client, exception.getMessage());
+        }
         editorPreviewActive = true;
         leaveFirstPerson(client);
         editorPlaying = false;
@@ -473,6 +495,8 @@ public final class CinematicController {
         } else {
             CelerantBridge.clearExpression();
         }
+        shownTake = null;
+        takePose = null;
         CelerantBridge.clearPose();
         if (editorSavedSpringBonesEnabled != null) {
             CelerantBridge.setSpringBonesEnabled(editorSavedSpringBonesEnabled);
@@ -517,9 +541,20 @@ public final class CinematicController {
         if (client.player == null || client.level == null) {
             throw new IllegalStateException("Join a world first");
         }
-        if (project.sampleCamera(0.0).isEmpty()) {
+        if (project.sampleCamera(0.0).isEmpty() && project.takeNames().isEmpty()) {
             throw new IllegalStateException("Project has no camera keys");
         }
+        beginPlayback(client, System.nanoTime());
+        maybeStartAudio(client, 0.0);
+        if (project.duration() <= 0.0) {
+            return "Playing still shot '" + project.name() + "'; use /boombox stop when done";
+        }
+        return String.format(Locale.ROOT, "Playing '%s' (%.2fs); /boombox stop ends preview",
+                project.name(), project.duration());
+    }
+
+    private void beginPlayback(Minecraft client, long startNanos) {
+        loadTakes();
         if (editorPreviewActive) {
             endEditorPreview(client);
         }
@@ -530,16 +565,18 @@ public final class CinematicController {
         audioPlayer.stop();
         audioPreviewStarted = false;
         cameraRigState.reset();
-        playStartNanos = System.nanoTime();
-        maybeStartAudio(client, 0.0);
-        if (project.duration() <= 0.0) {
-            return "Playing still shot '" + project.name() + "'; use /boombox stop when done";
+        playStartNanos = startNanos;
+    }
+
+    /** In VR the window's own picture holds the menus only; an export would save black frames. */
+    private static void requireFlatScreen() {
+        if (VivecraftBridge.active()) {
+            throw new IllegalStateException("Turn VR off to export; takes and hand-held shots play the same without it");
         }
-        return String.format(Locale.ROOT, "Playing '%s' (%.2fs); /boombox stop ends preview",
-                project.name(), project.duration());
     }
 
     public String startExport(double fps) {
+        requireFlatScreen();
         if (recording) {
             throw new IllegalStateException("Stop recording before exporting");
         }
@@ -554,6 +591,7 @@ public final class CinematicController {
         if (!Double.isFinite(useFps) || useFps < CinematicProject.MIN_FPS || useFps > CinematicProject.MAX_FPS) {
             throw new IllegalArgumentException("Export fps must be within 1..240");
         }
+        loadTakes();
         FrameExporter created;
         try {
             created = FrameExporter.create(gameDir(client), project, useFps,
@@ -586,6 +624,9 @@ public final class CinematicController {
     public String stopAnything(Minecraft client) {
         if (recording) {
             return stopRecording();
+        }
+        if (takeRecorder != null) {
+            return stopTake();
         }
         if (playing || exporting) {
             boolean wasExporting = exporting;
@@ -643,6 +684,7 @@ public final class CinematicController {
     }
 
     public String queueStart(double fps) {
+        requireFlatScreen();
         if (recording) {
             throw new IllegalStateException("Stop recording before starting the render queue");
         }
@@ -723,10 +765,14 @@ public final class CinematicController {
         }
     }
 
-    /** In first person the game draws only the arms or a headless body, and puts it where the film camera is. */
+    /**
+     * In first person the game draws only the arms or a headless body, and puts it where the film camera is. In VR the
+     * film camera has a view of its own, so performers keep their own body in the headset unless a take wears it.
+     */
     private void leaveFirstPerson(Minecraft client) {
         previousCameraType = client.options.getCameraType();
-        if (previousCameraType.isFirstPerson()) {
+        boolean performs = VivecraftBridge.active() && (recordsBody() || project.takeNames().isEmpty());
+        if (previousCameraType.isFirstPerson() && !performs) {
             client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
     }
@@ -737,7 +783,8 @@ public final class CinematicController {
         }
         cinematicModePrepared = true;
         leaveFirstPerson(client);
-        if (!client.gui.hud.isHidden()) {
+        // A recording is no picture yet, and its performer needs to see the count-in.
+        if (!client.gui.hud.isHidden() && takeRecorder == null) {
             client.gui.hud.toggle();
             hudHiddenByUs = true;
         }
@@ -773,7 +820,10 @@ public final class CinematicController {
         } else {
             CelerantBridge.clearExpression();
         }
+        shownTake = null;
+        takePose = null;
         CelerantBridge.clearPose();
+        VivecraftBridge.releaseCamera();
         WorldReplay.endPlayback(client);
         if (savedSpringBonesEnabled != null) {
             CelerantBridge.setSpringBonesEnabled(savedSpringBonesEnabled);
@@ -785,6 +835,15 @@ public final class CinematicController {
     }
 
     private void stopPlayback(Minecraft client, boolean cancelExporter) {
+        TakeRecorder interrupted = takeRecorder;
+        takeRecorder = null;
+        if (interrupted != null) {
+            try {
+                message(client, finishTake(interrupted));
+            } catch (RuntimeException exception) {
+                message(client, exception.getMessage());
+            }
+        }
         playing = false;
         exporting = false;
         exportFrameIndex = 0;
@@ -823,7 +882,11 @@ public final class CinematicController {
             stopPlayback(client, true);
             return;
         }
-        if (playing && !exporting && currentTime() >= project.duration()) {
+        if (takeRecorder != null) {
+            if (takeRecorder.full() || audioPlayer.finished()) {
+                stopPlayback(client, false);
+            }
+        } else if (playing && !exporting && currentTime() >= project.duration()) {
             stopPlayback(client, false);
             message(client, "Preview finished");
         }
@@ -891,39 +954,52 @@ public final class CinematicController {
         return sampleCameraAt(time);
     }
 
-    /** Called once per frame before the camera transform is applied; also syncs expressions/markers. */
+    /** Called once per frame before any camera is placed, in VR and on the screen; also syncs expressions/markers. */
     public CameraSample cameraSampleAndSync() {
         Double time = activeSampleTime();
-        if (time == null) {
+        Minecraft client = Minecraft.getInstance();
+        if (time == null || client.player == null || client.level == null) {
             return null;
         }
         if (frameListener != null) {
             frameListener.accept(time);
         }
-        Minecraft client = Minecraft.getInstance();
         WorldReplay.syncProject(client, project, time);
         syncExpression(time);
         syncPose(time);
-        if ((playing && !exporting) || (editorPreviewActive && editorPlaying)) {
+        boolean previews = playing && !exporting && System.nanoTime() >= playStartNanos;
+        if (previews || (editorPreviewActive && editorPlaying)) {
             maybeStartAudio(client, time);
         }
-        if (playing && !exporting) {
+        if (previews) {
             fireMarkers(time, client);
         }
-        return sampleCameraAt(time);
+        CameraSample film = sampleCameraAt(time);
+        if (takeRecorder != null) {
+            takeRecorder.sample(client, time, takeRecorder.camera ? VivecraftBridge.handheldCamera() : null);
+        }
+        if (playing && film != null && VivecraftBridge.active() && (takeRecorder == null || !takeRecorder.camera)) {
+            VivecraftBridge.showFilm(film);
+        }
+        return film;
     }
 
     private CameraSample sampleCameraAt(double time) {
         Minecraft client = Minecraft.getInstance();
-        PlayerAnchor anchor = currentAnchor();
+        PlayerAnchor anchor = currentAnchor(time);
         TargetProvider provider = EntityTargetResolver.forClient(client, anchor);
         return project.sampleCamera(time, anchor, provider, cameraRigState).orElse(null);
     }
 
-    private static PlayerAnchor currentAnchor() {
+    /** Where the acting player stands: in the take, or else in the world. */
+    private PlayerAnchor currentAnchor(double time) {
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null) {
             return null;
+        }
+        Take.Frame take = takeFrame(time);
+        if (take != null) {
+            return new PlayerAnchor(take.x(), take.y(), take.z());
         }
         return EntityTargetResolver.anchor(client, client.player);
     }
@@ -938,8 +1014,47 @@ public final class CinematicController {
         CelerantBridge.applyExpressionState(state);
     }
 
+    private boolean recordsBody() {
+        return takeRecorder != null && !takeRecorder.camera;
+    }
+
+    private Take.Frame takeFrame(double time) {
+        CinematicProject.TakeMoment moment = recordsBody() ? null : project.takeAt(time);
+        Take take = moment == null ? null : loadedTakes.get(moment.take());
+        return take == null ? null : take.sample(moment.time());
+    }
+
+    /** What the avatar shows instead of the player, or null. */
+    public Take.Frame shownTake() {
+        return shownTake;
+    }
+
+    /**
+     * Celerant draws a tracking pose before any other one, and live VR sets a new one for every picture. So the body
+     * goes to the take, then to pose keys, and then to live VR.
+     */
     private void syncPose(double time) {
+        if (recordsBody()) {
+            return;
+        }
+        Take.Frame take = takeFrame(time);
+        if (take != null) {
+            takePose = CelerantBridge.setTrackingPose(take.rotations(), take.hips());
+            shownTake = takePose == null ? null : take;
+            appliedPoseKey = null;
+            return;
+        }
+        shownTake = null;
+        Object tracking = CelerantBridge.trackingPose();
+        if (tracking != null && tracking == takePose) {
+            CelerantBridge.clearPose();
+            tracking = null;
+        }
+        takePose = null;
         PoseState state = project.poseStateAt(time);
+        if (tracking != null && state.isEmpty()) {
+            return;
+        }
         LinkedHashMap<String, float[]> bones = new LinkedHashMap<>();
         for (Map.Entry<String, float[]> entry : state.bones().entrySet()) {
             bones.put(entry.getKey(), entry.getValue().clone());
@@ -954,7 +1069,7 @@ public final class CinematicController {
         }
         if (project.hasIkTargets()) {
             Minecraft client = Minecraft.getInstance();
-            PlayerAnchor anchor = currentAnchor();
+            PlayerAnchor anchor = currentAnchor(time);
             if (client != null && client.player != null && anchor != null) {
                 float avatarScale = CelerantBridge.readAvatar()
                         .map(CelerantBridge.AvatarInfo::scale)
@@ -969,13 +1084,15 @@ public final class CinematicController {
         PoseState effective = bones.isEmpty() && translations.isEmpty() ? PoseState.EMPTY
                 : new PoseState(bones, translations, state.weight() > 0.0F || !bones.isEmpty() ? 1.0F : state.weight());
         String id = effective.key();
-        if (id.equals(appliedPoseKey)) {
+        // Live VR that ends takes every pose with it, so a pose that should be there is checked.
+        if (id.equals(appliedPoseKey) && tracking == null && (effective.isEmpty() || CelerantBridge.hasPose())) {
             return;
         }
         appliedPoseKey = id;
-        if (effective.isEmpty()) {
+        if (effective.isEmpty() || tracking != null) {
             CelerantBridge.clearPose();
-        } else {
+        }
+        if (!effective.isEmpty()) {
             CelerantBridge.setPose(effective.bones(), effective.translations());
         }
     }
@@ -1694,6 +1811,154 @@ public final class CinematicController {
         return builder.toString();
     }
 
+    // ---- VR takes: recorded body and hand-held camera ----
+
+    private void loadTakes() {
+        loadedTakes.keySet().retainAll(project.takeNames());
+        for (String name : project.takeNames()) {
+            if (!loadedTakes.containsKey(name)) {
+                loadTake(name);
+            }
+        }
+    }
+
+    private Take loadTake(String name) {
+        try {
+            Take take = TakeStore.load(gameDir(Minecraft.getInstance()), name);
+            loadedTakes.put(name, take);
+            return take;
+        } catch (IOException exception) {
+            throw new IllegalStateException(exception.getMessage());
+        }
+    }
+
+    /** Records the live VR body from {@code start} while the timeline plays along. */
+    public String recordTake(String name, double start, double countIn) {
+        if (!ProjectStore.isValidName(name)) {
+            throw new IllegalArgumentException("Invalid take name (use 1-64 letters, digits, '_' or '-'): " + name);
+        }
+        if (CelerantBridge.trackingPose() == null) {
+            throw new IllegalStateException("No live VR body to record. It needs Vivecraft with VR on, Celerant VR, and a "
+                    + "loaded avatar; a body that the sidecar moves cannot be recorded");
+        }
+        return startTake(new TakeRecorder(name, false, start, countIn, 0.0));
+    }
+
+    /** Films by hand from {@code start} and turns the shot into keys of the active camera. */
+    public String recordCamera(double start, double countIn, double smoothing) {
+        if (!VivecraftBridge.active()) {
+            throw new IllegalStateException("Hand-held shots need Vivecraft with VR on");
+        }
+        if (project.requireCamera(recordingCamera).keys().size() > CinematicProject.MAX_KEYS - 2) {
+            throw new IllegalStateException("Too many camera keys");
+        }
+        return startTake(new TakeRecorder(recordingCamera, true, start, countIn, smoothing));
+    }
+
+    private String startTake(TakeRecorder recorder) {
+        if (recording) {
+            throw new IllegalStateException("Stop recording first: /boombox record stop");
+        }
+        if (playing || exporting || queueRunning) {
+            throw new IllegalStateException("Already playing; use /boombox stop");
+        }
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null) {
+            throw new IllegalStateException("Join a world first");
+        }
+        takeRecorder = recorder;
+        try {
+            // The film runs through the count-in as far as it can, so that it passes the start on time.
+            beginPlayback(client, recorder.startNanos - (long) (recorder.start / project.timeScale() * 1e9));
+        } catch (RuntimeException exception) {
+            takeRecorder = null;
+            throw exception;
+        }
+        return String.format(Locale.ROOT, "%s from %.2fs; /boombox take stop ends it, and so does the end of the song",
+                recorder.camera ? "Filming camera '" + recorder.name + "' by hand" : "Recording take '" + recorder.name + "'",
+                recorder.start);
+    }
+
+    public boolean isRecordingTake() {
+        return takeRecorder != null;
+    }
+
+    public String stopTake() {
+        TakeRecorder finished = takeRecorder;
+        if (finished == null) {
+            throw new IllegalStateException("Not recording a take");
+        }
+        takeRecorder = null;
+        stopPlayback(Minecraft.getInstance(), false);
+        return finishTake(finished);
+    }
+
+    private String finishTake(TakeRecorder recorder) {
+        if (recorder.size() < 2) {
+            return "Stopped before anything was recorded";
+        }
+        if (recorder.camera) {
+            CameraTrack track = project.requireCamera(recorder.name);
+            List<CameraKeyframe> keys = recorder.cameraKeys(CinematicProject.MAX_KEYS - track.keys().size());
+            double end = keys.get(keys.size() - 1).time();
+            track.replaceRange(recorder.start, end, keys);
+            cameraRigState.reset();
+            return String.format(Locale.ROOT, "Camera '%s': %d keys from %.2fs to %.2fs", recorder.name, keys.size(),
+                    recorder.start, end);
+        }
+        Take take = recorder.take();
+        String name;
+        try {
+            name = TakeStore.save(gameDir(Minecraft.getInstance()), recorder.name, take);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not save the take: " + exception.getMessage());
+        }
+        loadedTakes.put(name, take);
+        // A new performance goes over the older ones that start inside it. Their files stay.
+        int replaced = 0;
+        for (int i = project.takes().size() - 1; i >= 0; i--) {
+            double start = project.takes().get(i).start();
+            if (start >= recorder.start && start < recorder.start + take.duration()) {
+                project.removeTake(i);
+                replaced++;
+            }
+        }
+        project.addTake(new TakeCue(name, recorder.start, take.duration()));
+        return String.format(Locale.ROOT, "Saved take '%s' (%.2fs) and put it at %.2fs%s", name, take.duration(),
+                recorder.start, replaced > 0 ? " in place of " + replaced + " older take(s)" : "");
+    }
+
+    public String takeUse(String name, double start) {
+        Take take = loadTake(name);
+        project.addTake(new TakeCue(name, start, take.duration()));
+        return String.format(Locale.ROOT, "Take '%s' (%.2fs) plays from %.2fs", name, take.duration(), start);
+    }
+
+    public String takeList() {
+        StringBuilder builder = new StringBuilder("Takes in the project: ");
+        List<TakeCue> cues = project.takes();
+        for (int i = 0; i < cues.size(); i++) {
+            builder.append(String.format(Locale.ROOT, "%s#%d %s %.2f-%.2fs", i > 0 ? " | " : "", i + 1,
+                    cues.get(i).name(), cues.get(i).start(), cues.get(i).end()));
+        }
+        List<String> saved = TakeStore.list(gameDir(Minecraft.getInstance()));
+        return builder.append(cues.isEmpty() ? "(none)" : "").append("; saved: ")
+                .append(saved.isEmpty() ? "(none)" : String.join(", ", saved)).toString();
+    }
+
+    public String takeRemove(int index) {
+        if (index < 0 || index >= project.takes().size()) {
+            throw new IllegalArgumentException("No take #" + (index + 1));
+        }
+        return "Removed take '" + project.removeTake(index).name() + "' from the project; its file stays";
+    }
+
+    public String takeClear() {
+        int count = project.takes().size();
+        project.clearTakes();
+        return "Removed " + count + " take(s) from the project; their files stay";
+    }
+
     public String setCameraTarget(String modifier, String target) {
         CameraTrack track = project.requireCamera(recordingCamera);
         String normalized = modifier == null ? "" : modifier.trim().toLowerCase(Locale.ROOT);
@@ -1924,6 +2189,9 @@ public final class CinematicController {
                 .append(String.format(Locale.ROOT, "duration %.2fs, fps %.0f", project.duration(), project.fps()));
         if (recording) {
             builder.append(String.format(Locale.ROOT, ", RECORDING %.2fs", recordingElapsed()));
+        } else if (takeRecorder != null) {
+            builder.append(String.format(Locale.ROOT, ", RECORDING %s %.2fs",
+                    takeRecorder.camera ? "CAMERA" : "TAKE", currentTime()));
         } else if (exporting) {
             builder.append(", EXPORTING ").append(exportFrameIndex).append("/").append(exportTotalFrames);
         } else if (playing) {
@@ -1934,6 +2202,7 @@ public final class CinematicController {
         builder.append("; cameras ").append(project.cameras().size())
                 .append(" (active ").append(recordingCamera).append(")")
                 .append(", shots ").append(project.shots().size())
+                .append(", takes ").append(project.takes().size())
                 .append(", poses ").append(project.poseKeys().size())
                 .append(", ragdolls ").append(project.ragdollKeys().size())
                 .append(", ik ").append(project.ikTargets().size())

@@ -4,9 +4,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import com.google.gson.JsonArray;
@@ -29,6 +31,7 @@ public final class CinematicProject {
     public static final int MAX_EXPRESSIONS = 10_000;
     public static final int MAX_RAGDOLLS = 1_000;
     public static final int MAX_SEQUENCES = 32;
+    public static final int MAX_TAKES = 256;
     public static final int MAX_NESTING_DEPTH = 4;
     public static final double DEFAULT_FPS = 60.0;
     public static final double MIN_FPS = 1.0;
@@ -56,6 +59,7 @@ public final class CinematicProject {
     private final List<HitKeyframe> hits = new ArrayList<>();
     private final List<SpeedKeyframe> speedKeys = new ArrayList<>();
     private final List<Subsequence> subsequences = new ArrayList<>();
+    private final List<TakeCue> takes = new ArrayList<>();
     private final List<SubtitleCue> subtitles = new ArrayList<>();
     private final List<Marker> markers = new ArrayList<>();
     private AudioTrack audioTrack;
@@ -697,6 +701,58 @@ public final class CinematicProject {
         return speed;
     }
 
+    // ---- recorded body takes ----
+
+    /** One moment of a take. */
+    public record TakeMoment(String take, double time) {
+    }
+
+    public List<TakeCue> takes() {
+        return Collections.unmodifiableList(takes);
+    }
+
+    public void addTake(TakeCue cue) {
+        if (cue == null) {
+            throw new IllegalArgumentException("Take must not be null");
+        }
+        if (takes.size() >= MAX_TAKES) {
+            throw new IllegalStateException("Too many takes (max " + MAX_TAKES + ")");
+        }
+        takes.add(cue);
+        takes.sort(Comparator.comparingDouble(TakeCue::start));
+    }
+
+    public TakeCue removeTake(int index) {
+        return takes.remove(index);
+    }
+
+    public void clearTakes() {
+        takes.clear();
+    }
+
+    /** Every take this project and its nested sequences play. */
+    public Set<String> takeNames() {
+        Set<String> names = new LinkedHashSet<>();
+        takes.forEach(cue -> names.add(cue.name()));
+        subsequences.forEach(sequence -> names.addAll(sequence.project().takeNames()));
+        return names;
+    }
+
+    /** The take that moves the body at {@code time}, or null. The one that started last wins, and nested ones go on top. */
+    public TakeMoment takeAt(double time) {
+        TakeMoment found = null;
+        for (TakeCue cue : takes) {
+            if (time >= cue.start() && time <= cue.end()) {
+                found = new TakeMoment(cue.name(), time - cue.start());
+            }
+        }
+        for (Subsequence sequence : subsequences) {
+            TakeMoment nested = sequence.activeAt(time) ? sequence.project().takeAt(sequence.localTime(time)) : null;
+            found = nested == null ? found : nested;
+        }
+        return found;
+    }
+
     // ---- subtitles / markers / audio / render settings ----
 
     public List<SubtitleCue> subtitles() {
@@ -793,6 +849,9 @@ public final class CinematicProject {
         }
         for (Subsequence sequence : subsequences) {
             duration = Math.max(duration, sequence.endTime());
+        }
+        for (TakeCue cue : takes) {
+            duration = Math.max(duration, cue.end());
         }
         for (SubtitleCue cue : subtitles) {
             duration = Math.max(duration, cue.end());
@@ -1072,6 +1131,13 @@ public final class CinematicProject {
             }
             root.add("subsequences", sequences);
         }
+        if (!takes.isEmpty()) {
+            JsonArray takeArray = new JsonArray();
+            for (TakeCue cue : takes) {
+                takeArray.add(cue.toJson());
+            }
+            root.add("takes", takeArray);
+        }
         if (!focusKeys.isEmpty()) {
             JsonArray focus = new JsonArray();
             for (FocusKeyframe key : focusKeys) {
@@ -1198,6 +1264,9 @@ public final class CinematicProject {
                 throw new IllegalArgumentException("Subsequence nesting exceeds " + MAX_NESTING_DEPTH + " levels");
             }
             project.addSubsequence(Subsequence.fromJson(asObject(element, "subsequences"), depth));
+        }
+        for (JsonElement element : optionalArray(root, "takes")) {
+            project.addTake(TakeCue.fromJson(asObject(element, "takes")));
         }
         for (JsonElement element : optionalArray(root, "focusKeys")) {
             project.addFocusKey(FocusKeyframe.fromJson(asObject(element, "focusKeys")));

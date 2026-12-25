@@ -44,6 +44,8 @@ import io.github.singlerr.boombox.cinematic.ProjectStore;
 import io.github.singlerr.boombox.cinematic.RenderSettings;
 import io.github.singlerr.boombox.cinematic.Shot;
 import io.github.singlerr.boombox.cinematic.SubtitleCue;
+import io.github.singlerr.boombox.cinematic.Take;
+import io.github.singlerr.boombox.cinematic.TakeStore;
 import io.github.singlerr.boombox.cinematic.WorldClipStore;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
@@ -68,6 +70,9 @@ public final class BoomboxGameTestSuite {
 
     public static void runAll(GameTestDriver driver) throws Exception {
         if (NightShiftCapture.captureIfRequested(driver)) {
+            return;
+        }
+        if (VivecraftChecks.runIfRequested(driver)) {
             return;
         }
         long startNanos = System.nanoTime();
@@ -697,7 +702,7 @@ public final class BoomboxGameTestSuite {
             BoomboxCommands.register(dispatcher, builder);
             var boombox = dispatcher.getRoot().getChild("boombox");
             for (String child : List.of("camera", "shot", "subtitle", "marker", "audio", "lipsync", "render",
-                    "pose", "ragdoll", "ik", "import", "sequence", "world", "focus", "time", "queue")) {
+                    "pose", "take", "ragdoll", "ik", "import", "sequence", "world", "focus", "time", "queue")) {
                 require(boombox.getChild(child) != null, "missing /boombox " + child + " command");
             }
             require(boombox.getChild("world").getChild("record").getChild("start").getChild("name") != null
@@ -1199,6 +1204,33 @@ public final class BoomboxGameTestSuite {
             String stopped = controller.stopAnything(client);
             require("Playback stopped".equals(stopped), "Celerant playback stop failed: " + stopped);
             require(!CelerantBridge.hasPose(), "stopping playback must clear the pose override");
+
+            // A take plays without VR; only recording one needs it.
+            Vec3 at = client.player.position().add(4.0, 0.0, 0.0);
+            var pose = new Take.Frame(at.x, at.y, at.z, 90.0F, new float[3],
+                    Map.of("rightUpperArm", new float[]{0.0F, 0.0F, 0.6F, 0.8F}));
+            try {
+                String name = TakeStore.save(client.gameDirectory.toPath(), "gt_take",
+                        Take.of(new double[]{0.0, 5.0}, List.of(pose, pose)));
+                controller.newProject("gt_take");
+                controller.takeUse(name, 0.0);
+            } catch (IOException exception) {
+                throw new AssertionError(exception);
+            }
+            expectThrows(IllegalStateException.class, () -> controller.recordTake("x", 0.0, 0.0),
+                    "a body take must need live VR");
+            expectThrows(IllegalStateException.class, () -> controller.recordCamera(0.0, 0.0, 0.3),
+                    "a camera take must need VR");
+            controller.startPlayback();
+        });
+        driver.waitTicks(4);
+        driver.runOnClient(client -> {
+            CinematicController controller = BoomboxClient.controller();
+            var drawn = client.getEntityRenderDispatcher().extractEntity(client.player, 1.0F);
+            require(controller.shownTake() != null && CelerantBridge.trackingPose() != null, "the take must be on");
+            require(Math.abs(drawn.x - client.player.getX() - 4.0) < 0.01, "the avatar must stand in the take: " + drawn.x);
+            controller.stopAnything(client);
+            require(controller.shownTake() == null && CelerantBridge.trackingPose() == null, "the take must come off");
             CelerantBridge.clearExpression();
             CelerantBridge.setAvatarEnabled(false);
             controller.newProject("untitled");
