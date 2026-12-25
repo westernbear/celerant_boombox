@@ -1,8 +1,7 @@
 # Modrinth / CurseForge listing kit
 
 > **Published:** Modrinth project [`celerant-boombox`](https://modrinth.com/mod/celerant-boombox) (`8rfscfIY`).
-> Latest upload **v1.1.0**: Fabric `GQ2p8PmI` + NeoForge `wvp8dHDx` (listed), refreshed body/summary, and synced
-> gallery images (v1.0.0 was Fabric `f61ADbTS` + NeoForge `YScyJxZM`); review requested via the publish script.
+> Latest upload **v1.2.0**: Fabric `KjJDM8H5` + NeoForge `5qur5JK9`, with new body, summary, and gallery.
 
 Copy-paste material for publishing Celerant Boombox on Modrinth and mirroring it on CurseForge. Complete the
 pre-launch checklist in [`playbook.md`](playbook.md) before submitting.
@@ -30,9 +29,9 @@ NeoForge, Minecraft 26.3, client-side.
 ## Project description (paste into the Modrinth/CurseForge body editor)
 
 ```markdown
-[![Night Shift: a VRM avatar drifts a white car through a neon city in the rain, cut to the beat](docs/media/night-shift.webp)](https://github.com/westernbear/celerant_boombox/releases/download/v1.2.0/night-shift.mp4)
+[![Night Shift: a VRM avatar drifts a white car through a neon city in the rain, cut to the beat](docs/media/night-shift.webp)](https://github.com/westernbear/celerant_boombox/releases/tag/v1.2.0)
 
-**[▶ Watch the film with sound (0:55, 1080p60)](https://github.com/westernbear/celerant_boombox/releases/download/v1.2.0/night-shift.mp4)** · [Upright version](https://github.com/westernbear/celerant_boombox/releases/download/v1.2.0/night-shift-upright.mp4) · [How it was made](https://github.com/westernbear/celerant_boombox/blob/master/docs/mv/night-shift.md)
+**[▶ The film with sound, wide and upright (0:55, 1080p60)](https://github.com/westernbear/celerant_boombox/releases/tag/v1.2.0)** · [How it was made](https://github.com/westernbear/celerant_boombox/blob/master/docs/mv/night-shift.md)
 
 **Direct a music video inside Minecraft.** Put cameras, your [Celerant](https://modrinth.com/mod/celerant) VRM avatar, beat hits, and slow motion on one timeline. Press export and get an MP4.
 
@@ -79,6 +78,8 @@ Client-side, for Minecraft 26.3 and Java 25 on Fabric and NeoForge. It works on 
 
 *Avatar: AvatarSample_D_Darkness by the VRoid Project, CC0 1.0. Music: original, CC0 1.0. Motion: generated with NVIDIA Kimodo. ShaderPack: Complementary Unbound. Boombox is inspired by [Flashback](https://modrinth.com/mod/flashback) and not affiliated with it.*
 ```
+
+Modrinth refuses a body with links that start a download, such as `/releases/download/`. Link the release page instead.
 
 ## Version files
 

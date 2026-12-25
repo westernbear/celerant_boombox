@@ -1,8 +1,8 @@
 # Celerant Boombox
 
-[![Night Shift: a VRM avatar drifts a white car through a neon city in the rain, cut to the beat](https://raw.githubusercontent.com/westernbear/celerant_boombox/master/docs/media/night-shift.webp)](https://github.com/westernbear/celerant_boombox/releases/download/v1.2.0/night-shift.mp4)
+[![Night Shift: a VRM avatar drifts a white car through a neon city in the rain, cut to the beat](https://raw.githubusercontent.com/westernbear/celerant_boombox/master/docs/media/night-shift.webp)](https://github.com/westernbear/celerant_boombox/releases/tag/v1.2.0)
 
-**[▶ Watch the film with sound (0:55, 1080p60)](https://github.com/westernbear/celerant_boombox/releases/download/v1.2.0/night-shift.mp4)** · [Upright version](https://github.com/westernbear/celerant_boombox/releases/download/v1.2.0/night-shift-upright.mp4) · [How it was made](https://github.com/westernbear/celerant_boombox/blob/master/docs/mv/night-shift.md)
+**[▶ The film with sound, wide and upright (0:55, 1080p60)](https://github.com/westernbear/celerant_boombox/releases/tag/v1.2.0)** · [How it was made](https://github.com/westernbear/celerant_boombox/blob/master/docs/mv/night-shift.md)
 
 **Direct a music video inside Minecraft.** Put cameras, your [Celerant](https://www.curseforge.com/minecraft/mc-mods/celerant) VRM avatar, beat hits, and slow motion on one timeline. Press export and get an MP4.
 

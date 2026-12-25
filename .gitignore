@@ -7,3 +7,4 @@ runs/
 *.iml
 .idea/
 __pycache__/
+logs/
